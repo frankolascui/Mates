@@ -37,7 +37,7 @@ export const polinomios: Leccion = {
     {
       titulo: 'Valor numérico',
       texto:
-        'Calcular $P(a)$ es sustituir la $x$ por el número $a$. Hazlo **término a término** y **siempre con paréntesis**, sobre todo si $a$ es negativo:\n\n$$P(x) = x^2 - 3x + 1 \\Rightarrow P(-2) = (-2)^2 - 3\\cdot(-2) + 1 = 4 + 6 + 1 = 11$$',
+        'Calcular $P(a)$ es sustituir la $x$ por el número $a$. Hazlo **término a término** y **siempre con paréntesis**, sobre todo si $a$ es negativo. Si $P(x) = x^2 - 3x + 1$:\n\n$$P(-2) = (-2)^2 - 3\\cdot(-2) + 1$$\n$$= 4 + 6 + 1 = 11$$',
     },
     {
       titulo: 'Ruffini, paso a paso',

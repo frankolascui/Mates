@@ -122,7 +122,10 @@ export const fr = (n: number, d: number) =>
 /** "= \frac{6}{8} = \frac{3}{4}" solo si se puede simplificar (muestra la simplificación). */
 export function simplificando(n: number, d: number): string {
   const q = new Q(n, d)
-  return q.n === n && q.d === d ? '' : ` = ${q.tex}`
+  if (q.n === n && q.d === d) return ''
+  if (q.n === 0) return ' = 0'
+  // Muestra entre qué número se divide arriba y abajo
+  return ` \\overset{:${Math.abs(n / q.n)}}{=} ${q.tex}`
 }
 
 /** Repite un generador hasta que el resultado cumpla una condición (números "limpios"). */

@@ -8,10 +8,18 @@ import { mezclar } from './mates'
 
 type Vista =
   | { tipo: 'mapa' }
-  | { tipo: 'leccion'; id: string; directo: boolean }
+  | { tipo: 'leccion'; id: string; n: number }
   | { tipo: 'prueba'; items: Item[] }
   | { tipo: 'repaso'; items: Item[] }
-  | { tipo: 'resumen'; titulo: string; aciertos: number; total: number; xp: number; detalle?: { titulo: string; ok: boolean }[] }
+  | {
+      tipo: 'resumen'
+      titulo: string
+      aciertos: number
+      total: number
+      xp: number
+      leccionId?: string
+      detalle?: { titulo: string; ok: boolean }[]
+    }
 
 const XP_ACIERTO = 10
 
@@ -51,7 +59,7 @@ export default function App() {
     const pct = Math.round((ok / r.length) * 100)
     const xp = ok * XP_ACIERTO + 20
     setProgreso((p) => sumarXP(registrarResultado(p, id, pct), xp))
-    setVista({ tipo: 'resumen', titulo: leccionPorId(id)!.titulo, aciertos: ok, total: r.length, xp })
+    setVista({ tipo: 'resumen', titulo: leccionPorId(id)!.titulo, aciertos: ok, total: r.length, xp, leccionId: id })
   }
 
   function empezarPrueba() {
@@ -114,7 +122,8 @@ export default function App() {
         <Mapa
           progreso={progreso}
           pendientes={pendientes}
-          onLeccion={(id) => setVista({ tipo: 'leccion', id, directo: false })}
+          onLeccion={(id) => setVista({ tipo: 'leccion', id, n: Date.now() })}
+          onImportar={setProgreso}
           onPrueba={empezarPrueba}
           onRepaso={empezarRepaso}
         />
@@ -122,9 +131,9 @@ export default function App() {
     case 'leccion':
       return (
         <LeccionVista
+          key={vista.n}
           leccion={leccionPorId(vista.id)!}
           estado={progreso.lecciones[vista.id]}
-          practicarDirecto={vista.directo}
           onSalir={volver}
           onFin={(r) => terminarLeccion(vista.id, r)}
         />
@@ -136,38 +145,53 @@ export default function App() {
     case 'resumen': {
       const pct = Math.round((vista.aciertos / vista.total) * 100)
       const mensaje =
-        pct >= 90 ? 'Excelente. Esto ya lo dominas.' : pct >= 70 ? 'Buen trabajo. Un repaso más y quedará fijo.' : pct >= 50 ? 'Vas por buen camino, pero repítelo pronto.' : 'Toca repetir la teoría y volver a intentarlo. Es normal al principio.'
+        pct >= 90
+          ? 'Excelente. Esto ya lo dominas.'
+          : pct >= 70
+            ? 'Buen trabajo. Un repaso más y quedará fijo.'
+            : pct >= 50
+              ? 'Vas por buen camino. Repítelo en un par de días.'
+              : 'Toca repasar la teoría y volver a intentarlo. Es normal al principio: así es como se aprende.'
       const aReforzar = vista.detalle?.filter((d) => !d.ok) ?? []
+      const mensajeFinal = vista.detalle
+        ? 'No es una nota: es tu punto de partida. Ahora sabes exactamente qué reforzar.'
+        : mensaje
+      const leccionId = vista.leccionId
       return (
         <div className="resumen">
-          <div className="tarjeta">
-            <div className="contador-pasos">{vista.titulo}</div>
-            <div className="nota-grande">{pct}%</div>
-            <p className="centro">
-              {vista.aciertos} de {vista.total} ejercicios sin fallos · <b>+{vista.xp} XP</b>
-            </p>
-            <p className="centro">{mensaje}</p>
-            {vista.detalle && (
-              <>
-                <ul className="detalle">
-                  {vista.detalle.map((d) => (
-                    <li key={d.titulo} className={d.ok ? 'ok' : 'mal'}>
-                      <span>{d.ok ? 'Dominado' : 'A reforzar'}</span> {d.titulo}
-                    </li>
-                  ))}
-                </ul>
-                <p className="centro">
-                  {aReforzar.length
-                    ? `Tu siguiente paso: la lección «${aReforzar[0].titulo}».`
-                    : 'Dominas las bases: puedes pasar a 1º de Bachillerato en cuanto esté listo.'}
-                </p>
-              </>
-            )}
-            <div className="botones centro">
-              <button className="boton principal" onClick={volver}>
-                Volver al mapa
+          <div className="sesion-cabecera" />
+          <div className="contador-pasos">{vista.titulo}</div>
+          <div className="nota-grande">{pct}%</div>
+          <p className="sub">
+            {vista.aciertos} de {vista.total} ejercicios sin ningún fallo · +{vista.xp} XP
+          </p>
+          <p className="mensaje-final">{mensajeFinal}</p>
+          {vista.detalle && (
+            <>
+              <ul className="detalle">
+                {vista.detalle.map((d) => (
+                  <li key={d.titulo}>
+                    <span>{d.titulo}</span>
+                    <span className={'estado ' + (d.ok ? 'hecha' : 'reforzar')}>{d.ok ? 'Dominado' : 'A reforzar'}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mensaje-final">
+                {aReforzar.length
+                  ? `Tu siguiente paso: la lección «${aReforzar[0].titulo}».`
+                  : 'Dominas las bases. En cuanto esté listo el bloque de 1º, puedes pasar a él.'}
+              </p>
+            </>
+          )}
+          <div className="botones">
+            <button className="boton principal" autoFocus onClick={volver}>
+              Volver al mapa
+            </button>
+            {leccionId && pct < 80 && (
+              <button className="boton" onClick={() => setVista({ tipo: 'leccion', id: leccionId, n: Date.now() })}>
+                Repetir la lección
               </button>
-            </div>
+            )}
           </div>
         </div>
       )
