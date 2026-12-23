@@ -1,6 +1,6 @@
 import type { Leccion } from '../../tipos'
 import { Q, ent, elegir } from '../../mates'
-import { num, opc } from '../ayudas'
+import { num, opc, fin, err } from '../ayudas'
 
 const CUADRADOS = '4, 9, 16, 25, 36, 49, 64, 81, 100'
 
@@ -62,7 +62,12 @@ export const radicales: Leccion = {
     const r = elegir([2, 3, 5, 6, 7])
     if (nivel === 1) {
       const k = ent(2, 7)
-      return { enunciado: `Extrae factores: $\\sqrt{${k * k * r}}$`, pasos: pasosExtraer(k, r) }
+      return {
+        enunciado: `Extrae factores: $\\sqrt{${k * k * r}}$`,
+        final: fin([[`$\\square\\sqrt{${r}}$ · número de fuera`, k]]),
+        errores: [err(`Has sacado el ${k * k} tal cual. Al salir de la raíz hay que hacer su raíz cuadrada: ${k}.`, k * k)],
+        pasos: pasosExtraer(k, r),
+      }
     }
 
     if (nivel === 2) {
@@ -70,12 +75,19 @@ export const radicales: Leccion = {
       let b = ent(2, 6)
       while (b === a) b = ent(2, 6)
       let c = ent(1, 4)
-      while (a + b - c === 0) c = ent(1, 4)
+      // Que no se anule con otra raíz
+      while (c === a || c === b) c = ent(1, 4)
       const tot = a + b - c
       const coef = tot === 1 ? '' : tot === -1 ? '-' : String(tot)
       const N = (k: number) => k * k * r
       return {
         enunciado: `Simplifica: $\\sqrt{${N(a)}} + \\sqrt{${N(b)}} - \\sqrt{${c === 1 ? r : N(c)}}$`,
+        final: fin([[`$\\square\\sqrt{${r}}$ · número de fuera`, tot]]),
+        errores: [
+          err('Has sacado los cuadrados sin hacer su raíz.', a * a + b * b - c * c),
+          err('Has sumado la última raíz, pero tiene un menos delante.', a + b + c),
+          err('Las dos primeras raíces están bien, pero falta restar la última.', a + b),
+        ],
         pasos: [
           num(
             `Extrae factores de cada raíz. Todas quedan como $\\square\\sqrt{${r}}$: ¿qué número va delante en cada una?`,
@@ -99,6 +111,11 @@ export const radicales: Leccion = {
       const c = new Q(k, r)
       return {
         enunciado: `Racionaliza: $\\frac{${k}}{\\sqrt{${r}}}$`,
+        final: fin([[`$\\square\\sqrt{${r}}$ · número de delante`, c.valor]]),
+        errores: [
+          err(`Has multiplicado arriba, pero falta dividir entre ${r}: abajo queda $\\sqrt{${r}}\\cdot\\sqrt{${r}} = ${r}$.`, k),
+          err('La fracción está al revés.', r / k),
+        ],
         pasos: [
           opc(
             '¿Por qué multiplicas arriba y abajo?',
@@ -127,6 +144,12 @@ export const radicales: Leccion = {
     ])
     return {
       enunciado: `Calcula $${base}^{\\frac{${m}}{${n}}}$`,
+      final: fin([['Resultado', raiz ** m]]),
+      errores: [
+        err('Has multiplicado la base por la fracción. Un exponente fraccionario es una raíz y una potencia.', (base * m) / n),
+        err(`Has hecho bien la raíz, pero falta elevar a ${m}.`, raiz),
+        err(`Has elevado a ${m}, pero falta hacer la raíz.`, base ** m),
+      ],
       pasos: [
         opc(
           `¿A qué es igual $${base}^{\\frac{${m}}{${n}}}$?`,

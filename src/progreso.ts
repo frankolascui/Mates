@@ -1,5 +1,4 @@
-// Guarda el progreso: en la base de datos de Claude si está disponible
-// (así no se pierde) y además en el navegador como copia.
+// Lo que has avanzado: XP, racha y repaso espaciado. Se guarda con almacen.ts.
 
 export type EstadoLeccion = {
   completada: boolean
@@ -65,54 +64,3 @@ export const pendientesHoy = (p: Progreso) =>
   Object.entries(p.lecciones)
     .filter(([, e]) => e.completada && e.proxima <= dia())
     .map(([id]) => id)
-
-// ───── Guardado ─────
-const CLAVE = 'mates-excelsior-progreso'
-type Db = { doc: (ruta: string) => { get: () => Promise<{ exists: boolean; data: () => unknown; metadata?: { fromCache?: boolean } }>; set: (v: unknown) => Promise<void> } }
-type ClaudeGlobal = { use?: (n: string) => Promise<unknown> }
-let db: Db | null = null
-const DOC = 'progreso/principal'
-
-function leerLocal(): Progreso | null {
-  try {
-    const s = localStorage.getItem(CLAVE)
-    return s ? { ...progresoVacio(), ...JSON.parse(s) } : null
-  } catch {
-    return null
-  }
-}
-
-/** Carga el progreso. Llama a alListo cuando llega la versión de la base de datos. */
-export function cargar(alListo: (p: Progreso) => void): Progreso {
-  const local = leerLocal() ?? progresoVacio()
-  const claude = (window as unknown as { claude?: ClaudeGlobal }).claude
-  if (claude?.use) {
-    claude
-      .use('db')
-      .then(async (d) => {
-        if (!d) return
-        db = d as Db
-        const snap = await db.doc(DOC).get()
-        if (snap.exists) {
-          const remoto = { ...progresoVacio(), ...(snap.data() as Progreso) }
-          // Nos quedamos con el que tenga más XP (el más avanzado)
-          if (remoto.xp >= local.xp) alListo(remoto)
-        }
-      })
-      .catch(() => {})
-  }
-  return local
-}
-
-let temporizador: number | undefined
-export function guardar(p: Progreso) {
-  try {
-    localStorage.setItem(CLAVE, JSON.stringify(p))
-  } catch {
-    /* sin almacenamiento local */
-  }
-  clearTimeout(temporizador)
-  temporizador = window.setTimeout(() => {
-    db?.doc(DOC).set(JSON.parse(JSON.stringify(p))).catch(() => {})
-  }, 800)
-}

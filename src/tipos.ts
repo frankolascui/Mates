@@ -24,7 +24,16 @@ export type Paso =
       solucion: string
     }
 
-export type Ejercicio = { enunciado: string; pasos: Paso[] }
+/** Un fallo típico: si la respuesta coincide con estos valores, sabemos qué ha pasado. */
+export type ErrorTipico = { valores: number[]; motivo: string }
+
+export type Ejercicio = {
+  enunciado: string
+  pasos: Paso[]
+  /** Lo que se pregunta en la prueba de nivel: solo el resultado, sin pasos. */
+  final?: { campos: Campo[]; sinOrden?: boolean }
+  errores?: ErrorTipico[]
+}
 
 /** Crea un ejercicio nuevo al azar. nivel: 1 (fácil), 2 (medio), 3 (difícil). */
 export type Generador = (nivel: 1 | 2 | 3) => Ejercicio

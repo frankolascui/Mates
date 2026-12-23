@@ -1,86 +1,79 @@
 import { useState } from 'react'
 import type { Ejercicio as TEjercicio } from '../tipos'
 import { leccionPorId } from '../contenido/ruta'
+import { borrar, clavesSesion, useGuardado } from '../almacen'
 import { Ejercicio } from './Ejercicio'
-import { PanelTeoria, Dialogo } from './Panel'
+import { PanelTeoria } from './Panel'
 
 export type Item = { leccionId: string; ejercicio: TEjercicio }
-export type Resultado = { leccionId: string; acierto: boolean }
+export type Resultado = { leccionId: string; acierto: boolean; fallos: boolean[]; respuestas: string[] }
+export type EstadoSesion = { i: number; resultados: Resultado[] }
 
-/** Una tanda de ejercicios seguidos, con barra de progreso, teoría a mano y salida segura. */
+/** Barra de arriba, común a todas las pantallas de estudio */
+export function Cabecera({ hechos, total, onSalir, children }: { hechos: number; total: number; onSalir: () => void; children?: React.ReactNode }) {
+  return (
+    <div className="sesion-cabecera">
+      <button className="icono" aria-label="Guardar y salir" title="Guardar y salir" onClick={onSalir}>
+        ✕
+      </button>
+      <div className="progreso-barra" role="progressbar" aria-valuenow={hechos} aria-valuemax={total}>
+        <div style={{ width: `${(hechos / total) * 100}%` }} />
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** Una tanda de ejercicios seguidos, con la teoría a mano. Se guarda sola a cada paso. */
 export function Sesion({
   titulo,
+  id,
   items,
-  modo,
   onSalir,
   onFin,
 }: {
   titulo: string
+  id: string
   items: Item[]
-  modo: 'practica' | 'prueba'
   onSalir: () => void
   onFin: (r: Resultado[]) => void
 }) {
-  const [i, setI] = useState(0)
-  const [resultados, setResultados] = useState<Resultado[]>([])
+  const claves = clavesSesion(id)
+  const [{ i, resultados }, setEstado] = useGuardado<EstadoSesion>(claves.estado, () => ({ i: 0, resultados: [] }))
   const [teoria, setTeoria] = useState(false)
-  const [salir, setSalir] = useState(false)
   const leccion = leccionPorId(items[i].leccionId)
   let seguidas = 0
   for (let k = resultados.length - 1; k >= 0 && resultados[k].acierto; k--) seguidas++
 
   return (
     <div className="sesion">
-      <div className="sesion-cabecera">
-        <button className="icono" aria-label="Salir" title="Salir" onClick={() => (i === 0 ? onSalir() : setSalir(true))}>
-          ✕
-        </button>
-        <div className="progreso-barra" role="progressbar" aria-valuenow={i} aria-valuemax={items.length}>
-          <div style={{ width: `${(i / items.length) * 100}%` }} />
-        </div>
+      <Cabecera hechos={i} total={items.length} onSalir={onSalir}>
         <span className="contador">
-          {i + 1} / {items.length}
+          {i + 1}/{items.length}
         </span>
-        {modo === 'practica' && leccion && (
-          <button className="boton fantasma" onClick={() => setTeoria(true)}>
+        {leccion && (
+          <button className="boton pequeno" onClick={() => setTeoria(true)}>
             Teoría
           </button>
         )}
-      </div>
+      </Cabecera>
       <div className="sesion-titulo">
-        <span>{modo === 'prueba' ? titulo : leccion?.titulo ?? titulo}</span>
-        {seguidas >= 3 && <span className="combo">· {seguidas} seguidos sin fallo</span>}
+        <span>{leccion?.titulo ?? titulo}</span>
+        {seguidas >= 3 && <span className="combo">{seguidas} seguidos sin fallo</span>}
       </div>
       <Ejercicio
         key={i}
+        clave={claves.ejercicio}
         ejercicio={items[i].ejercicio}
-        modo={modo}
-        onFin={(acierto) => {
-          const r = [...resultados, { leccionId: items[i].leccionId, acierto }]
-          setResultados(r)
-          if (i + 1 < items.length) setI(i + 1)
-          else onFin(r)
+        onFin={(res) => {
+          const r = [...resultados, { leccionId: items[i].leccionId, ...res }]
+          if (i + 1 === items.length) return onFin(r)
+          borrar(claves.ejercicio)
+          setEstado({ i: i + 1, resultados: r })
+          window.scrollTo(0, 0)
         }}
       />
       {teoria && leccion && <PanelTeoria leccion={leccion} onCerrar={() => setTeoria(false)} />}
-      {salir && (
-        <Dialogo
-          titulo="¿Salir de la sesión?"
-          onCerrar={() => setSalir(false)}
-          acciones={
-            <>
-              <button className="boton fantasma" onClick={onSalir}>
-                Salir
-              </button>
-              <button className="boton principal" autoFocus onClick={() => setSalir(false)}>
-                Seguir practicando
-              </button>
-            </>
-          }
-        >
-          <p>Llevas {i} de {items.length} ejercicios. Si sales ahora, esta sesión no se guardará.</p>
-        </Dialogo>
-      )}
     </div>
   )
 }

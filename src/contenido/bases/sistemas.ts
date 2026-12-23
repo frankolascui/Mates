@@ -1,6 +1,6 @@
 import type { Leccion } from '../../tipos'
 import { ent, noCero, mcm, repetir } from '../../mates'
-import { num, opc, cx, lin } from '../ayudas'
+import { num, opc, cx, lin, fin, err } from '../ayudas'
 
 const p = (n: number) => (n < 0 ? `(${n})` : String(n))
 
@@ -51,6 +51,11 @@ export const sistemas: Leccion = {
     if (nivel === 1) {
       return {
         enunciado: `Resuelve: $\\begin{cases} x + y = ${x + y} \\\\ x - y = ${x - y} \\end{cases}$`,
+        final: fin([['$x$', x], ['$y$', y]]),
+        errores: [
+          err('Tienes los dos números, pero cambiados: has puesto la $x$ en la $y$.', y, x),
+          err('Al sumar queda $2x$: falta dividir entre 2.', 2 * x, x + y - 2 * x),
+        ],
         pasos: [
           opc(
             '¿Qué pasa si sumas las dos ecuaciones tal cual?',
@@ -95,7 +100,9 @@ export const sistemas: Leccion = {
     const multi = (m: number, a: number, b: number, c: number) =>
       m === 1 ? `$${lin(a, b)} = ${c}$ (se queda igual)` : `$${p(m)}\\cdot(${lin(a, b)}) = ${p(m)}\\cdot ${p(c)} \\Rightarrow ${lin(m * a, m * b)} = ${m * c}$`
     return {
-      enunciado: `Resuelve por reducción: $\\begin{cases} ${lin(a1, b1)} = ${c1} \\\\ ${lin(a2, b2)} = ${c2} \\end{cases}$`,
+      enunciado: `Resuelve: $\\begin{cases} ${lin(a1, b1)} = ${c1} \\\\ ${lin(a2, b2)} = ${c2} \\end{cases}$`,
+      final: fin([['$x$', x], ['$y$', y]]),
+      errores: [err('Tienes los dos números, pero cambiados: has puesto la $x$ en la $y$.', y, x)],
       pasos: [
         num(
           `Vamos a eliminar la $y$. ¿Por qué número multiplicas cada ecuación para que la $y$ quede como $${cx(m1 * b1, 'y')}$ en la 1ª y $${cx(m2 * b2, 'y')}$ en la 2ª?`,

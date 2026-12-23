@@ -1,6 +1,6 @@
 import type { Leccion } from '../../tipos'
 import { ent, noCero, mcm, poli, sig, repetir } from '../../mates'
-import { num, opc, cx } from '../ayudas'
+import { num, opc, cx, fin, err } from '../ayudas'
 
 /** Número entre paréntesis si es negativo */
 const p = (n: number) => (n < 0 ? `(${n})` : String(n))
@@ -49,6 +49,11 @@ export const ecuaciones1: Leccion = {
       const c = a * x + b
       return {
         enunciado: `Resuelve: $${poli([a, b])} = ${c}$`,
+        final: fin([['$x$', x]]),
+        errores: [
+          err(`Al pasar el ${p(b)} al otro lado no le has cambiado el signo.`, (c + b) / a),
+          err(`Te has parado en $${cx(a)} = ${c - b}$: falta dividir entre ${a}.`, c - b),
+        ],
         pasos: [
           num(
             `Pasa el ${p(b)} al otro lado. Queda $${cx(a)} = \\square$`,
@@ -76,6 +81,13 @@ export const ecuaciones1: Leccion = {
       const A = a - d, B = e + c - a * b
       return {
         enunciado: `Resuelve: $${a}(${poli([1, b])}) - ${c} = ${poli([d, e])}$`,
+        final: fin([['$x$', x]]),
+        errores: [
+          err(`Al quitar el paréntesis solo has multiplicado la $x$: el ${a} también multiplica al ${p(b)}.`, (e + c - b) / A),
+          err(`Al pasar $${cx(d)}$ a la izquierda no le has cambiado el signo.`, B / (a + d)),
+          err(`Al pasar $-${c}$ a la derecha no le has cambiado el signo.`, (e - c - a * b) / A),
+          err('Al pasar el número que sale del paréntesis no le has cambiado el signo.', (e + c + a * b) / A),
+        ],
         pasos: [
           num(
             `Quita el paréntesis: $${a}(${poli([1, b])}) = ${cx(a)} + \\square$. ¿Qué número sale?`,
@@ -116,6 +128,12 @@ export const ecuaciones1: Leccion = {
     const sol = B / A
     return {
       enunciado: `Resuelve: $\\frac{x}{${p1}} + \\frac{${poli([1, -q])}}{${p2}} = ${s}$`,
+      final: fin([['$x$', sol]]),
+      errores: [
+        err(`Al quitar denominadores no has multiplicado el ${s} de la derecha por ${m}.`, (s + m2 * q) / A),
+        err('Al quitar denominadores no has puesto el numerador entre paréntesis: el número multiplica a los dos términos.', (m * s + q) / A),
+        err('Al pasar el número al otro lado no le has cambiado el signo.', (m * s - m2 * q) / A),
+      ],
       pasos: [
         num(
           'Quitar denominadores: ¿por qué número multiplicas toda la ecuación?',

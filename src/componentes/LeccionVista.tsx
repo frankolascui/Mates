@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Leccion } from '../tipos'
 import type { EstadoLeccion } from '../progreso'
+import { borrarSesion, clavesSesion, useGuardado } from '../almacen'
+import { mezclar } from '../mates'
+import { Dialogo } from './Panel'
+import { Procedimiento } from './Procedimiento'
 import { Tex } from './Tex'
 import { Sesion, type Item, type Resultado } from './Sesion'
 
@@ -8,28 +12,40 @@ import { Sesion, type Item, type Resultado } from './Sesion'
 export function crearPractica(l: Leccion): Item[] {
   const niveles = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3] as const
   const items: Item[] = niveles.map((n) => ({ leccionId: l.id, ejercicio: l.generar(n) }))
-  const conceptos = [...l.conceptos].sort(() => Math.random() - 0.5).slice(0, 2)
+  const conceptos = mezclar(l.conceptos).slice(0, 2)
   conceptos.forEach((c, k) => items.splice(3 + k * 4, 0, { leccionId: l.id, ejercicio: c }))
   return items
 }
 
 type Fase = 'inicio' | 'teoria' | 'ejemplo' | 'practica'
+export type EstadoFase = { fase: Fase; tarjeta: number; pasosVistos: number }
+
+export const idLeccion = (id: string) => `leccion-${id}`
 
 export function LeccionVista({
   leccion,
   estado,
   onSalir,
+  onReiniciar,
   onFin,
 }: {
   leccion: Leccion
   estado?: EstadoLeccion
   onSalir: () => void
-  onFin: (r: Resultado[]) => void
+  onReiniciar: () => void
+  onFin: (r: Resultado[], items: Item[]) => void
 }) {
-  const [fase, setFase] = useState<Fase>('inicio')
-  const [tarjeta, setTarjeta] = useState(0)
-  const [pasosVistos, setPasosVistos] = useState(1)
-  const items = useMemo(() => crearPractica(leccion), [leccion])
+  const claves = clavesSesion(idLeccion(leccion.id))
+  const [{ fase, tarjeta, pasosVistos }, setDonde] = useGuardado<EstadoFase>(claves.fase, () => ({
+    fase: 'inicio',
+    tarjeta: 0,
+    pasosVistos: 1,
+  }))
+  const [items] = useGuardado<Item[]>(claves.items, () => crearPractica(leccion))
+  const [reiniciar, setReiniciar] = useState(false)
+  const setFase = (f: Fase) => setDonde((d) => ({ ...d, fase: f }))
+  const setTarjeta = (t: number) => setDonde((d) => ({ ...d, tarjeta: t }))
+  const setPasosVistos = (n: number) => setDonde((d) => ({ ...d, pasosVistos: n }))
   const nTeoria = leccion.teoria.length
   const nEjemplo = leccion.ejemplo.pasos.length
 
@@ -66,17 +82,52 @@ export function LeccionVista({
   }, [fase, tarjeta])
 
   if (fase === 'practica') {
-    return <Sesion titulo={leccion.titulo} items={items} modo="practica" onSalir={onSalir} onFin={onFin} />
+    return (
+      <Sesion
+        titulo={leccion.titulo}
+        id={idLeccion(leccion.id)}
+        items={items}
+        onSalir={onSalir}
+        onFin={(r) => onFin(r, items)}
+      />
+    )
   }
 
   return (
     <div className="leccion">
       <div className="sesion-cabecera">
-        <button className="icono" aria-label="Salir" title="Salir" onClick={onSalir}>
+        <button className="icono" aria-label="Guardar y salir" title="Guardar y salir" onClick={onSalir}>
           ✕
         </button>
         <span className="leccion-nombre">{leccion.titulo}</span>
+        {fase !== 'inicio' && (
+          <button className="boton pequeno" onClick={() => setReiniciar(true)}>
+            Reiniciar
+          </button>
+        )}
       </div>
+      {reiniciar && (
+        <Dialogo
+          titulo="¿Empezar la lección de cero?"
+          onCerrar={() => setReiniciar(false)}
+          acciones={
+            <>
+              <button className="boton" onClick={() => setReiniciar(false)}>
+                Seguir donde estaba
+              </button>
+              <button
+                className="boton principal"
+                onClick={() => {
+                  borrarSesion(idLeccion(leccion.id))
+                  onReiniciar()
+                }}
+              >
+                Empezar de cero
+              </button>
+            </>
+          }
+        />
+      )}
 
       {fase === 'inicio' && (
         <div className="tarjeta">
@@ -106,8 +157,8 @@ export function LeccionVista({
             </li>
           </ol>
           <p className="nota">
-            Unos 25 minutos. Ten papel y boli: haz cada paso en el papel antes de escribirlo aquí. Durante la práctica
-            puedes abrir la teoría cuando quieras.
+            Unos 25 minutos. Ten papel y boli: haz cada paso en el papel antes de escribirlo aquí. Se guarda todo:
+            puedes parar cuando quieras y seguir después.
           </p>
           <div className="botones">
             <button className="boton principal" autoFocus onClick={() => setFase('teoria')}>
@@ -152,14 +203,7 @@ export function LeccionVista({
         <div className="tarjeta ejemplo">
           <div className="contador-pasos">Ejemplo resuelto</div>
           <Tex t={leccion.ejemplo.enunciado} className="enunciado" />
-          <div className="procedimiento">
-            {leccion.ejemplo.pasos.slice(0, pasosVistos).map((p, i) => (
-              <div className="paso-hecho" key={i}>
-                <span className="num-paso">{i + 1}</span>
-                <Tex t={p} />
-              </div>
-            ))}
-          </div>
+          <Procedimiento pasos={leccion.ejemplo.pasos.slice(0, pasosVistos)} />
           {pasosVistos < nEjemplo && <p className="nota">Antes de ver el siguiente paso, intenta adivinarlo.</p>}
           <div className="botones">
             <button className="boton principal" autoFocus key={pasosVistos < nEjemplo ? 'a' : 'b'} onClick={avanzar}>

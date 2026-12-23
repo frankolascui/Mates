@@ -1,133 +1,158 @@
-import { useEffect, useRef, useState } from 'react'
-import { Mapa } from './componentes/Mapa'
-import { LeccionVista } from './componentes/LeccionVista'
-import { Sesion, type Item, type Resultado } from './componentes/Sesion'
+import { useEffect, useState } from 'react'
+import { Mapa, type EnCurso } from './componentes/Mapa'
+import { LeccionVista, idLeccion, type EstadoFase } from './componentes/LeccionVista'
+import { Sesion, type EstadoSesion, type Item, type Resultado } from './componentes/Sesion'
+import { Prueba, crearPrueba, type EstadoPrueba } from './componentes/Prueba'
+import { MINIMO_DOMINADO, ResultadoPrueba, ResumenSesion, porTema, type PruebaEntregada } from './componentes/Resultados'
 import { leccionPorId, todasLecciones } from './contenido/ruta'
-import { cargar, guardar, registrarResultado, sumarXP, pendientesHoy, type Progreso } from './progreso'
+import { dia, pendientesHoy, progresoVacio, registrarResultado, sumarXP, type Progreso } from './progreso'
+import { borrarSesion, clavesSesion, escribir, leer, sePuedeGuardar } from './almacen'
 import { mezclar } from './mates'
+import type { Respuesta } from './respuesta'
 
 type Vista =
   | { tipo: 'mapa' }
   | { tipo: 'leccion'; id: string; n: number }
-  | { tipo: 'prueba'; items: Item[] }
-  | { tipo: 'repaso'; items: Item[] }
-  | {
-      tipo: 'resumen'
-      titulo: string
-      aciertos: number
-      total: number
-      xp: number
-      leccionId?: string
-      detalle?: { titulo: string; ok: boolean }[]
-    }
+  | { tipo: 'prueba' }
+  | { tipo: 'repaso' }
+  | { tipo: 'resultados' }
+  | { tipo: 'resumen'; titulo: string; items: Item[]; resultados: Resultado[]; xp: number; leccionId?: string }
 
 const XP_ACIERTO = 10
+const guardadoOk = sePuedeGuardar()
 
-/** Porcentaje de aciertos por lección */
-function porLeccion(r: Resultado[]) {
-  const m: Record<string, { ok: number; n: number }> = {}
-  for (const x of r) {
-    m[x.leccionId] ??= { ok: 0, n: 0 }
-    m[x.leccionId].n++
-    if (x.acierto) m[x.leccionId].ok++
-  }
-  return m
+/** Porcentaje de aciertos de cada lección en una tanda de ejercicios */
+function porcentajes(r: Resultado[]): [string, number][] {
+  return [...new Set(r.map((x) => x.leccionId))].map((id) => {
+    const suyos = r.filter((x) => x.leccionId === id)
+    return [id, Math.round((suyos.filter((x) => x.acierto).length / suyos.length) * 100)]
+  })
+}
+
+/** Si cerraste la app a mitad de algo, vuelve justo ahí. */
+function vistaInicial(): Vista {
+  const v = leer<Vista>('vista')
+  if (v?.tipo === 'leccion' && leccionPorId(v.id)) return v
+  if ((v?.tipo === 'prueba' || v?.tipo === 'repaso') && leer(clavesSesion(v.tipo).items)) return v
+  if (v?.tipo === 'resumen') return v
+  if (v?.tipo === 'resultados' && leer('ultima-prueba')) return v
+  return { tipo: 'mapa' }
 }
 
 export default function App() {
-  const [progreso, setProgreso] = useState<Progreso>(() => cargar((p) => setProgreso(p)))
-  const [vista, setVista] = useState<Vista>({ tipo: 'mapa' })
-  const primera = useRef(true)
+  const [progreso, setProgreso] = useState<Progreso>(() => ({ ...progresoVacio(), ...leer<Progreso>('progreso') }))
+  const [vista, setVista] = useState<Vista>(vistaInicial)
+  // Sirve para volver a pintar el mapa cuando se descarta una sesión
+  const [, refrescar] = useState(0)
 
   useEffect(() => {
-    if (primera.current) {
-      primera.current = false
-      return
-    }
-    guardar(progreso)
+    escribir('progreso', progreso)
   }, [progreso])
-
   useEffect(() => {
+    escribir('vista', vista)
     window.scrollTo(0, 0)
   }, [vista])
+  useEffect(() => {
+    // Pide al navegador que no borre los datos por falta de espacio
+    navigator.storage?.persist?.().catch(() => {})
+  }, [])
 
-  const pendientes = pendientesHoy(progreso)
   const volver = () => setVista({ tipo: 'mapa' })
-
-  function terminarLeccion(id: string, r: Resultado[]) {
-    const ok = r.filter((x) => x.acierto).length
-    const pct = Math.round((ok / r.length) * 100)
-    const xp = ok * XP_ACIERTO + 20
-    setProgreso((p) => sumarXP(registrarResultado(p, id, pct), xp))
-    setVista({ tipo: 'resumen', titulo: leccionPorId(id)!.titulo, aciertos: ok, total: r.length, xp, leccionId: id })
-  }
+  const abrirLeccion = (id: string) => setVista({ tipo: 'leccion', id, n: Date.now() })
 
   function empezarPrueba() {
-    const items = todasLecciones.flatMap((l) => [
-      { leccionId: l.id, ejercicio: l.generar(2) },
-      { leccionId: l.id, ejercicio: l.generar(3) },
-    ])
-    setVista({ tipo: 'prueba', items })
+    borrarSesion('prueba')
+    escribir(clavesSesion('prueba').items, crearPrueba())
+    setVista({ tipo: 'prueba' })
   }
 
-  function terminarPrueba(r: Resultado[]) {
-    const m = porLeccion(r)
-    const ok = r.filter((x) => x.acierto).length
-    const xp = ok * XP_ACIERTO
+  function terminarPrueba(items: Item[], respuestas: (Respuesta | null)[]) {
+    const entregada: PruebaEntregada = { fecha: dia(), items, respuestas }
+    const temas = porTema(entregada)
+    escribir('ultima-prueba', entregada)
+    borrarSesion('prueba')
     setProgreso((p) => {
       let n: Progreso = { ...p, pruebaHecha: true }
-      for (const l of todasLecciones) {
-        const dominado = m[l.id] && m[l.id].ok === m[l.id].n
-        if (dominado) n = registrarResultado(n, l.id, 100)
-        const e = n.lecciones[l.id] ?? { completada: false, mejor: 0, caja: 0, proxima: '9999-12-31' }
-        n = { ...n, lecciones: { ...n.lecciones, [l.id]: { ...e, diagnostico: dominado ? 'dominado' : 'reforzar' } } }
+      for (const t of temas) {
+        const dominado = t.ok >= MINIMO_DOMINADO
+        if (dominado) n = registrarResultado(n, t.leccion.id, Math.round((t.ok / t.n) * 100))
+        const e = n.lecciones[t.leccion.id] ?? { completada: false, mejor: 0, caja: 0, proxima: '9999-12-31' }
+        n = { ...n, lecciones: { ...n.lecciones, [t.leccion.id]: { ...e, diagnostico: dominado ? 'dominado' : 'reforzar' } } }
       }
-      return sumarXP(n, xp)
+      return sumarXP(n, temas.reduce((s, t) => s + t.ok, 0) * XP_ACIERTO)
     })
-    setVista({
-      tipo: 'resumen',
-      titulo: 'Prueba de nivel',
-      aciertos: ok,
-      total: r.length,
-      xp,
-      detalle: todasLecciones.map((l) => ({ titulo: l.titulo, ok: m[l.id]?.ok === m[l.id]?.n })),
-    })
+    setVista({ tipo: 'resultados' })
   }
 
   function empezarRepaso() {
-    const ids = mezclar(pendientes)
-    const items: Item[] = []
-    for (let k = 0; items.length < 10; k++) {
+    const ids = mezclar(pendientesHoy(progreso).filter(leccionPorId))
+    if (!ids.length) return
+    const items = Array.from({ length: 10 }, (_, k): Item => {
       const l = leccionPorId(ids[k % ids.length])!
-      items.push({ leccionId: l.id, ejercicio: l.generar(k % 2 === 0 ? 2 : 3) })
-    }
-    setVista({ tipo: 'repaso', items })
+      return { leccionId: l.id, ejercicio: l.generar(k % 2 === 0 ? 2 : 3) }
+    })
+    borrarSesion('repaso')
+    escribir(clavesSesion('repaso').items, items)
+    setVista({ tipo: 'repaso' })
   }
 
-  function terminarRepaso(r: Resultado[]) {
-    const m = porLeccion(r)
-    const ok = r.filter((x) => x.acierto).length
-    const xp = ok * XP_ACIERTO
-    setProgreso((p) => {
-      let n = p
-      for (const [id, v] of Object.entries(m)) n = registrarResultado(n, id, Math.round((v.ok / v.n) * 100))
-      return sumarXP(n, xp)
-    })
-    setVista({ tipo: 'resumen', titulo: 'Repaso de hoy', aciertos: ok, total: r.length, xp })
+  /** Fin de una lección (leccionId) o de un repaso */
+  function terminarSesion(items: Item[], resultados: Resultado[], leccionId?: string) {
+    const xp = resultados.filter((r) => r.acierto).length * XP_ACIERTO + (leccionId ? 20 : 0)
+    borrarSesion(leccionId ? idLeccion(leccionId) : 'repaso')
+    setProgreso((p) => sumarXP(porcentajes(resultados).reduce((n, [id, pct]) => registrarResultado(n, id, pct), p), xp))
+    const titulo = leccionId ? leccionPorId(leccionId)!.titulo : 'Repaso de hoy'
+    setVista({ tipo: 'resumen', titulo, items, resultados, xp, leccionId })
+  }
+
+  /** Sesiones empezadas y sin terminar, para ofrecer "Continuar" en el mapa */
+  function sesionesEnCurso(): EnCurso[] {
+    const lista: EnCurso[] = []
+    const prueba = leer<EstadoPrueba>(clavesSesion('prueba').estado)
+    if (prueba && leer(clavesSesion('prueba').items)) {
+      const hechas = prueba.respuestas.filter((r) => r && (r.nose || r.elegida !== undefined || r.valores?.some((v) => v))).length
+      lista.push({
+        id: 'prueba',
+        titulo: 'Prueba de nivel',
+        detalle: `${hechas} de ${prueba.respuestas.length} preguntas respondidas`,
+        avance: hechas / prueba.respuestas.length,
+        abrir: () => setVista({ tipo: 'prueba' }),
+      })
+    }
+    const repaso = leer<EstadoSesion>(clavesSesion('repaso').estado)
+    const itemsRepaso = leer<Item[]>(clavesSesion('repaso').items)
+    if (repaso && itemsRepaso) {
+      lista.push({
+        id: 'repaso',
+        titulo: 'Repaso de hoy',
+        detalle: `Ejercicio ${repaso.i + 1} de ${itemsRepaso.length}`,
+        avance: repaso.i / itemsRepaso.length,
+        abrir: () => setVista({ tipo: 'repaso' }),
+      })
+    }
+    for (const l of todasLecciones) {
+      const c = clavesSesion(idLeccion(l.id))
+      const donde = leer<EstadoFase>(c.fase)
+      const total = leer<Item[]>(c.items)?.length
+      if (!donde || donde.fase === 'inicio' || !total) continue
+      const i = leer<EstadoSesion>(c.estado)?.i ?? 0
+      lista.push({
+        id: idLeccion(l.id),
+        titulo: l.titulo,
+        detalle:
+          donde.fase === 'teoria'
+            ? `Teoría, tarjeta ${donde.tarjeta + 1} de ${l.teoria.length}`
+            : donde.fase === 'ejemplo'
+              ? 'Ejemplo resuelto'
+              : `Ejercicio ${i + 1} de ${total}`,
+        avance: donde.fase === 'practica' ? i / total : 0,
+        abrir: () => abrirLeccion(l.id),
+      })
+    }
+    return lista
   }
 
   switch (vista.tipo) {
-    case 'mapa':
-      return (
-        <Mapa
-          progreso={progreso}
-          pendientes={pendientes}
-          onLeccion={(id) => setVista({ tipo: 'leccion', id, n: Date.now() })}
-          onImportar={setProgreso}
-          onPrueba={empezarPrueba}
-          onRepaso={empezarRepaso}
-        />
-      )
     case 'leccion':
       return (
         <LeccionVista
@@ -135,66 +160,55 @@ export default function App() {
           leccion={leccionPorId(vista.id)!}
           estado={progreso.lecciones[vista.id]}
           onSalir={volver}
-          onFin={(r) => terminarLeccion(vista.id, r)}
+          onReiniciar={() => abrirLeccion(vista.id)}
+          onFin={(r, items) => terminarSesion(items, r, vista.id)}
         />
       )
-    case 'prueba':
-      return <Sesion titulo="Prueba de nivel" items={vista.items} modo="prueba" onSalir={volver} onFin={terminarPrueba} />
-    case 'repaso':
-      return <Sesion titulo="Repaso de hoy" items={vista.items} modo="practica" onSalir={volver} onFin={terminarRepaso} />
+    case 'prueba': {
+      const items = leer<Item[]>(clavesSesion('prueba').items)
+      if (items) return <Prueba items={items} onSalir={volver} onFin={(r) => terminarPrueba(items, r)} />
+      break
+    }
+    case 'repaso': {
+      const items = leer<Item[]>(clavesSesion('repaso').items)
+      if (items)
+        return <Sesion titulo="Repaso de hoy" id="repaso" items={items} onSalir={volver} onFin={(r) => terminarSesion(items, r)} />
+      break
+    }
+    case 'resultados': {
+      const prueba = leer<PruebaEntregada>('ultima-prueba')
+      if (prueba)
+        return <ResultadoPrueba prueba={prueba} onVolver={volver} onLeccion={abrirLeccion} onRepetir={empezarPrueba} />
+      break
+    }
     case 'resumen': {
-      const pct = Math.round((vista.aciertos / vista.total) * 100)
-      const mensaje =
-        pct >= 90
-          ? 'Excelente. Esto ya lo dominas.'
-          : pct >= 70
-            ? 'Buen trabajo. Un repaso más y quedará fijo.'
-            : pct >= 50
-              ? 'Vas por buen camino. Repítelo en un par de días.'
-              : 'Toca repasar la teoría y volver a intentarlo. Es normal al principio: así es como se aprende.'
-      const aReforzar = vista.detalle?.filter((d) => !d.ok) ?? []
-      const mensajeFinal = vista.detalle
-        ? 'No es una nota: es tu punto de partida. Ahora sabes exactamente qué reforzar.'
-        : mensaje
-      const leccionId = vista.leccionId
+      const { leccionId, ...resto } = vista
       return (
-        <div className="resumen">
-          <div className="sesion-cabecera" />
-          <div className="contador-pasos">{vista.titulo}</div>
-          <div className="nota-grande">{pct}%</div>
-          <p className="sub">
-            {vista.aciertos} de {vista.total} ejercicios sin ningún fallo · +{vista.xp} XP
-          </p>
-          <p className="mensaje-final">{mensajeFinal}</p>
-          {vista.detalle && (
-            <>
-              <ul className="detalle">
-                {vista.detalle.map((d) => (
-                  <li key={d.titulo}>
-                    <span>{d.titulo}</span>
-                    <span className={'estado ' + (d.ok ? 'hecha' : 'reforzar')}>{d.ok ? 'Dominado' : 'A reforzar'}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mensaje-final">
-                {aReforzar.length
-                  ? `Tu siguiente paso: la lección «${aReforzar[0].titulo}».`
-                  : 'Dominas las bases. En cuanto esté listo el bloque de 1º, puedes pasar a él.'}
-              </p>
-            </>
-          )}
-          <div className="botones">
-            <button className="boton principal" autoFocus onClick={volver}>
-              Volver al mapa
-            </button>
-            {leccionId && pct < 80 && (
-              <button className="boton" onClick={() => setVista({ tipo: 'leccion', id: leccionId, n: Date.now() })}>
-                Repetir la lección
-              </button>
-            )}
-          </div>
-        </div>
+        <ResumenSesion
+          {...resto}
+          onVolver={volver}
+          onRepetir={leccionId ? () => abrirLeccion(leccionId) : undefined}
+        />
       )
     }
   }
+
+  const ultima = leer<PruebaEntregada>('ultima-prueba')
+  return (
+    <Mapa
+      progreso={progreso}
+      pendientes={pendientesHoy(progreso).filter(leccionPorId)}
+      enCurso={sesionesEnCurso()}
+      guardadoOk={guardadoOk}
+      ultimaPrueba={ultima && { ok: porTema(ultima).reduce((n, t) => n + t.ok, 0), total: ultima.items.length }}
+      onLeccion={abrirLeccion}
+      onPrueba={empezarPrueba}
+      onRepaso={empezarRepaso}
+      onResultados={() => setVista({ tipo: 'resultados' })}
+      onDescartar={(id) => {
+        borrarSesion(id)
+        refrescar((x) => x + 1)
+      }}
+    />
+  )
 }

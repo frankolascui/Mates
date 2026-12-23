@@ -1,4 +1,4 @@
-import type { Paso } from '../tipos'
+import type { Ejercicio, ErrorTipico, Paso } from '../tipos'
 import { mezclar } from '../mates'
 
 /** Atajo para crear un paso en el que se escriben números. */
@@ -41,3 +41,12 @@ export const lin = (a: number, b: number) =>
 
 /** (x - a) bien escrito: x - 3, x + 2, x */
 export const xMenos = (a: number) => (a === 0 ? 'x' : a > 0 ? `x - ${a}` : `x + ${-a}`)
+
+/** Lo que se pide en la prueba de nivel: solo el resultado final. */
+export const fin = (campos: [string, number][], sinOrden = false): Ejercicio['final'] => ({
+  campos: campos.map(([etiqueta, valor]) => ({ etiqueta, valor })),
+  sinOrden,
+})
+
+/** Un fallo típico y los valores a los que lleva. */
+export const err = (motivo: string, ...valores: number[]): ErrorTipico => ({ motivo, valores })

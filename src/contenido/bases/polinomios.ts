@@ -1,6 +1,6 @@
 import type { Leccion } from '../../tipos'
 import { ent, noCero, poli, evaluar, ruffini, multPoli, repetir } from '../../mates'
-import { num, opc, xMenos } from '../ayudas'
+import { num, opc, xMenos, fin, err } from '../ayudas'
 
 /** Dibuja la tabla de Ruffini en LaTeX */
 function tablaRuffini(coefs: number[], a: number) {
@@ -85,6 +85,13 @@ export const polinomios: Leccion = {
       const total = evaluar(coefs, a)
       return {
         enunciado: `Si $P(x) = ${poli(coefs)}$, calcula $P(${a})$`,
+        final: fin([[`$P(${a})$`, total]]),
+        errores: [
+          err(`Has calculado $P(${-a})$: el número que se sustituye es ${a}, con su signo.`, evaluar(coefs, -a)),
+          ...(a < 0
+            ? [err(`Fallo de signo en las potencias: $(${a})^2 = ${a * a}$ es positivo. Sustituye siempre con paréntesis.`, coefs.reduce((t, c, i) => t + c * -(Math.abs(a) ** (coefs.length - 1 - i)) * (i === coefs.length - 1 ? -1 : 1), 0))]
+            : []),
+        ],
         pasos: [
           num(
             `Sustituye $x = ${a}$ y calcula **cada término** por separado.`,
@@ -110,6 +117,10 @@ export const polinomios: Leccion = {
       const { cociente, resto } = ruffini(coefs, a)
       return {
         enunciado: `Divide por Ruffini: $(${poli(coefs)}) : (${xMenos(a)})$`,
+        final: fin([['Cociente: $x^2$', cociente[0]], ['Cociente: $x$', cociente[1]], ['Cociente: número', cociente[2]], ['Resto', resto]]),
+        errores: [
+          err(`Has puesto ${-a} a la izquierda en Ruffini. Al dividir entre $${xMenos(a)}$ se pone ${a}.`, ...ruffini(coefs, -a).cociente, ruffini(coefs, -a).resto),
+        ],
         pasos: [
           opc(
             `¿Qué número pones a la izquierda de la tabla de Ruffini?`,
@@ -143,6 +154,8 @@ export const polinomios: Leccion = {
     const { cociente } = ruffini(coefs, r1)
     return {
       enunciado: `Factoriza $P(x) = ${poli(coefs)}$`,
+      final: fin([['Raíz 1', r1], ['Raíz 2', r2], ['Raíz 3', r3]], true),
+      errores: [err('Los números son correctos, pero con el signo cambiado: el factor $(x - 2)$ corresponde a la raíz $2$, y $(x + 2)$ a la raíz $-2$.', -r1, -r2, -r3)],
       pasos: [
         num(
           `Comprueba si $x = ${r1}$ es raíz: ¿cuánto vale $P(${r1})$?`,

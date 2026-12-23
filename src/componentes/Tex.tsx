@@ -32,7 +32,8 @@ export function renderizar(texto: string): string {
       if (lineas.every((l) => /^\d+\. /.test(l))) {
         return '<ol>' + lineas.map((l) => `<li>${enLinea(l.replace(/^\d+\. /, ''))}</li>`).join('') + '</ol>'
       }
-      return `<p>${lineas.map(enLinea).join('<br>')}</p>`
+      if (lineas.length === 1) return `<p>${enLinea(bloque)}</p>`
+      return `<p>${lineas.map((l) => `<span class="linea">${enLinea(l)}</span>`).join('')}</p>`
     })
     .join('')
 }

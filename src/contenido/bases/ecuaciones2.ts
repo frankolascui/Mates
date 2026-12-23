@@ -1,6 +1,6 @@
-import type { Leccion, Paso } from '../../tipos'
+import type { Ejercicio, Leccion, Paso } from '../../tipos'
 import { Q, ent, noCero, elegir, poli, multPoli, repetir } from '../../mates'
-import { num, opc, cx } from '../ayudas'
+import { num, opc, cx, fin, err } from '../ayudas'
 
 const p = (n: number) => (n < 0 ? `(${n})` : String(n))
 
@@ -35,6 +35,26 @@ function pasosFormula([a, b, c]: number[], r1: Q, r2: Q): Paso[] {
       true,
     ),
   ]
+}
+
+/** Ejercicio completo resuelto con la fórmula general */
+function conFormula(c: number[], r1: Q, r2: Q): Ejercicio {
+  const [a, v1, v2] = [c[0], r1.valor, r2.valor]
+  return {
+    enunciado: `Resuelve: $${poli(c)} = 0$`,
+    final: fin([['$x_1$', v1], ['$x_2$', v2]], true),
+    errores: [
+      err('Los números son correctos, pero con el signo cambiado. La fórmula empieza por $-b$: cambia el signo de $b$.', -v1, -v2),
+      err(`Falta dividir entre $2a = ${2 * a}$ al final de la fórmula.`, 2 * a * v1, 2 * a * v2),
+      ...(a !== 1
+        ? [
+            err('Has dividido solo entre $a$, pero el denominador de la fórmula es $2a$.', 2 * v1, 2 * v2),
+            err('Has dividido entre 2, pero el denominador de la fórmula es $2a$.', a * v1, a * v2),
+          ]
+        : []),
+    ],
+    pasos: pasosFormula(c, r1, r2),
+  }
 }
 
 export const ecuaciones2: Leccion = {
@@ -81,6 +101,11 @@ export const ecuaciones2: Leccion = {
         const b = -a * r
         return {
           enunciado: `Resuelve: $${poli([a, b, 0])} = 0$`,
+          final: fin([['$x_1$', 0], ['$x_2$', r]], true),
+          errores: [
+            err('La solución 0 está bien, pero la otra tiene el signo cambiado: iguala el paréntesis a 0 y despeja.', 0, -r),
+            err('Te falta la solución $x = 0$. Se pierde si divides entre $x$ en vez de sacar factor común.', r, r),
+          ],
           pasos: [
             opc(
               '¿Qué método es el más rápido aquí?',
@@ -107,6 +132,11 @@ export const ecuaciones2: Leccion = {
       const k = ent(1, 7)
       return {
         enunciado: `Resuelve: $${poli([a, 0, -a * k * k])} = 0$`,
+        final: fin([['$x_1$', k], ['$x_2$', -k]], true),
+        errores: [
+          err(`Te falta la solución negativa: $(-${k})^2$ también es ${k * k}.`, k, k),
+          err(`Te falta hacer la raíz: $x^2 = ${k * k}$, así que $x = \\pm ${k}$.`, k * k, -k * k),
+        ],
         pasos: [
           opc(
             '¿Qué método es el más rápido aquí?',
@@ -136,7 +166,7 @@ export const ecuaciones2: Leccion = {
     if (nivel === 2) {
       const [r1, r2] = repetir(() => [ent(-7, 7), ent(-7, 7)], ([x, y]) => x !== y)
       const c = multPoli([1, -r1], [1, -r2])
-      return { enunciado: `Resuelve: $${poli(c)} = 0$`, pasos: pasosFormula(c, new Q(r1), new Q(r2)) }
+      return conFormula(c, new Q(r1), new Q(r2))
     }
 
     // a ≠ 1 y una solución fraccionaria: (a x - q)(x - r)
@@ -145,7 +175,7 @@ export const ecuaciones2: Leccion = {
       ({ a, q }) => q % a !== 0,
     )
     const c = multPoli([a, -q], [1, -r])
-    return { enunciado: `Resuelve: $${poli(c)} = 0$`, pasos: pasosFormula(c, new Q(r), new Q(q, a)) }
+    return conFormula(c, new Q(r), new Q(q, a))
   },
   conceptos: [
     {

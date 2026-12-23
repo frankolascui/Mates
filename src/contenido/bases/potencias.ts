@@ -1,6 +1,6 @@
 import type { Leccion } from '../../tipos'
 import { Q, ent, noCero, elegir, repetir } from '../../mates'
-import { num, opc } from '../ayudas'
+import { num, opc, fin, err } from '../ayudas'
 
 /** Exponente entre paréntesis si es negativo, para que las cuentas se lean bien */
 const par = (n: number) => (n < 0 ? `(${n})` : String(n))
@@ -46,6 +46,11 @@ export const potencias: Leccion = {
       const b = ent(2, 7), m = ent(-3, 5), n = noCero(-3, 5), p = noCero(-3, 5)
       return {
         enunciado: `Escribe como una sola potencia de base ${b}: $${b}^{${m}}\\cdot ${b}^{${n}} : ${b}^{${p}}$`,
+        final: fin([[`Exponente de ${b}`, m + n - p]]),
+        errores: [
+          err('Al dividir potencias de la misma base los exponentes se restan, y tú los has sumado.', m + n + p),
+          err('Al multiplicar potencias de la misma base los exponentes se suman, no se multiplican.', m * n - p),
+        ],
         pasos: [
           num(
             `Primero el producto: $${b}^{${m}}\\cdot ${b}^{${n}} = ${b}^{\\square}$. ¿Qué exponente queda?`,
@@ -75,6 +80,16 @@ export const potencias: Leccion = {
       const invP = inv.d === 1 ? `${inv.n}^{${n}}` : `\\left(${inv.tex}\\right)^{${n}}`
       return {
         enunciado: `Calcula $\\left(${base.tex}\\right)^{-${n}}$`,
+        final: fin([['Resultado', r.valor]]),
+        errores: [
+          err('Has ignorado el signo menos del exponente: significa dar la vuelta a la base.', base.valor ** n),
+          ...[base, inv].map((q) =>
+            err('Un exponente negativo no hace negativo el resultado: significa dar la vuelta a la base.', -(q.valor ** n)),
+          ),
+          ...[inv.valor, base.valor, -base.valor].map((q) =>
+            err('Has multiplicado por el exponente. Una potencia es multiplicar la base por sí misma.', q * n),
+          ),
+        ],
         pasos: [
           opc(
             `¿A qué es igual $\\left(${base.tex}\\right)^{-${n}}$?`,
@@ -110,6 +125,14 @@ export const potencias: Leccion = {
     const valor = e >= 0 ? new Q(b ** e) : new Q(1, b ** -e)
     return {
       enunciado: `Calcula $\\frac{${B1}^{${m}}\\cdot ${B2}^{${n}}}{${b}^{${p}}}$`,
+      final: fin([['Resultado', valor.valor]]),
+      errores: [
+        err(`Al pasar a base ${b} has sumado los exponentes. En una potencia de potencia se multiplican.`, b ** (k1 + m + (k2 + n) - p)),
+        err('Has sumado el exponente del denominador. Al dividir se resta.', b ** (e1 + e2 + p)),
+        err('El exponente final tiene el signo cambiado: recuerda que es el de arriba menos el de abajo.', b ** -e),
+        err('Has dado el exponente, no el valor de la potencia.', e),
+        err('Un exponente negativo no hace negativo el resultado: significa uno partido por la potencia.', -(b ** Math.abs(e))),
+      ],
       pasos: [
         num(
           `Pasa todo a base ${b}. ¿Qué exponente tienen $${B1}^{${m}}$ y $${B2}^{${n}}$ escritos como potencia de ${b}?`,

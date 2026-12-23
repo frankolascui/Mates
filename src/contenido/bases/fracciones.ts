@@ -1,6 +1,6 @@
 import type { Leccion } from '../../tipos'
 import { Q, ent, elegir, mcd, mcm, fr, simplificando, repetir, limpia } from '../../mates'
-import { num, opc } from '../ayudas'
+import { num, opc, fin, err } from '../ayudas'
 
 // Parejas de denominadores que dan un mcm cómodo (como en un examen real)
 const PAREJAS = [[2, 3], [3, 4], [2, 5], [4, 6], [3, 6], [2, 8], [4, 8], [6, 8], [3, 5], [4, 10], [6, 9], [5, 10], [3, 9], [2, 6], [4, 12], [6, 10]]
@@ -90,8 +90,19 @@ export const fracciones: Leccion = {
       const [d1, d2] = elegir(PAREJAS).sort(() => Math.random() - 0.5)
       const suma = Math.random() < 0.5
       const a = fraccion(d1), b = fraccion(d2)
-      const { pasos } = pasosSuma(a, b, suma)
-      return { enunciado: `Calcula y simplifica: $${a.tex} ${suma ? '+' : '-'} ${b.tex}$`, pasos }
+      const { pasos, r } = pasosSuma(a, b, suma)
+      const s = suma ? 1 : -1
+      return {
+        enunciado: `Calcula y simplifica: $${a.tex} ${suma ? '+' : '-'} ${b.tex}$`,
+        final: fin([['Resultado', r.valor]]),
+        errores: [
+          err('Has operado también los denominadores. Solo se operan los numeradores, y antes hay que tener un denominador común.', (a.n + s * b.n) / (a.d + s * b.d)),
+          err('Has sumado o restado los denominadores. El denominador común es el mcm, no la suma.', (a.n + s * b.n) / (a.d + b.d)),
+          err('Has cambiado el denominador al mcm, pero sin multiplicar los numeradores por lo mismo.', (a.n + s * b.n) / mcm(a.d, b.d)),
+          err(suma ? 'Has restado en vez de sumar.' : 'Has sumado en vez de restar.', a.valor - s * b.valor),
+        ],
+        pasos,
+      }
     }
 
     if (nivel === 2) {
@@ -110,6 +121,13 @@ export const fracciones: Leccion = {
       const resto = pasosSuma(a, p, suma)
       return {
         enunciado: `Calcula: $${a.tex} ${s} ${b.tex}\\cdot ${c.tex}$`,
+        final: fin([['Resultado', resto.r.valor]]),
+        errores: [
+          err(`Has hecho la ${suma ? 'suma' : 'resta'} antes que la multiplicación. La multiplicación va siempre primero.`, (a.valor + (suma ? 1 : -1) * b.valor) * c.valor),
+          err('La multiplicación está bien, pero al final has operado también los denominadores.', (a.n + (suma ? 1 : -1) * p.n) / (a.d + p.d)),
+          err('La multiplicación está bien, pero has puesto el denominador común sin multiplicar los numeradores.', (a.n + (suma ? 1 : -1) * p.n) / mcm(a.d, p.d)),
+          err('Has calculado bien la multiplicación, pero falta la otra operación.', p.valor),
+        ],
         pasos: [
           opc(
             '¿Qué operación se hace primero?',
@@ -143,6 +161,13 @@ export const fracciones: Leccion = {
     const inv = new Q(c.d, c.n)
     return {
       enunciado: `Calcula: $\\left(${a.tex} - ${b.tex}\\right) : ${c.tex}$`,
+      final: fin([['Resultado', r.valor]]),
+      errores: [
+        err('El paréntesis está bien, pero has multiplicado en vez de dividir: falta dar la vuelta a la segunda fracción.', par.por(c).valor),
+        err('El paréntesis está bien, pero has dado la vuelta a la fracción equivocada. Se invierte la segunda, la que divide.', c.valor / par.valor),
+        err('Has hecho la división antes que el paréntesis. El paréntesis va siempre primero.', a.valor - b.valor / c.valor),
+        err('El paréntesis está bien, pero falta la división.', par.valor),
+      ],
       pasos: [
         ...res.pasos.map((p, i) =>
           i === 0 ? { ...p, pregunta: 'Primero el **paréntesis**. ' + p.pregunta } : p,
