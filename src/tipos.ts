@@ -24,6 +24,9 @@ export type Paso =
       solucion: string
     }
 
+/** Pregunta rápida sobre una tarjeta de teoría. La primera opción es la correcta (al mostrarla se baraja). */
+export type Comprueba = { pregunta: string; opciones: string[]; porque: string }
+
 /** Un fallo típico: si la respuesta coincide con estos valores, sabemos qué ha pasado. */
 export type ErrorTipico = { valores: number[]; motivo: string }
 
@@ -42,8 +45,10 @@ export type Leccion = {
   id: string
   titulo: string
   resumen: string
-  /** Tarjetas de teoría que se leen antes de practicar */
-  teoria: { titulo: string; texto: string }[]
+  /** Las 3 habilidades que se entrenan, una por nivel de dificultad */
+  habilidades: [string, string, string]
+  /** Tarjetas de teoría, cada una con una pregunta para comprobar que se ha entendido */
+  teoria: { titulo: string; texto: string; comprueba: Comprueba }[]
   /** Ejemplo resuelto que se descubre paso a paso */
   ejemplo: { enunciado: string; pasos: string[] }
   generar: Generador

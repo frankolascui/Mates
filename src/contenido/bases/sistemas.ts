@@ -8,31 +8,57 @@ export const sistemas: Leccion = {
   id: 'sistemas',
   titulo: 'Sistemas de ecuaciones lineales',
   resumen: 'Sustitución, igualación y reducción. Tipos de sistemas.',
+  habilidades: ['Reducción directa', 'Reducción multiplicando', 'Reducción con las dos'],
   teoria: [
     {
       titulo: 'Qué es resolver un sistema',
       texto:
         'Buscar los valores de $x$ e $y$ que cumplen **las dos ecuaciones a la vez**. Cada ecuación es una recta; la solución es el punto donde se cortan.\n\nIdea de todos los métodos: **eliminar una incógnita** para quedarte con una ecuación de primer grado, que ya sabes resolver.',
+      comprueba: {
+        pregunta: '¿Es $x = 2,\\ y = 1$ solución de $\\begin{cases} x + y = 3 \\\\ x - 2y = 1 \\end{cases}$?',
+        opciones: ['No, solo cumple la primera', 'Sí, cumple las dos', 'No, no cumple ninguna'],
+        porque: '$2 + 1 = 3$ sí, pero $2 - 2\\cdot 1 = 0$, no 1. Tiene que cumplir las dos a la vez.',
+      },
     },
     {
       titulo: 'Reducción (el que más usarás)',
       texto:
         '1. Elige qué incógnita eliminar (por ejemplo, la $y$).\n2. Multiplica cada ecuación por un número para que los coeficientes de $y$ sean **opuestos** (como $6y$ y $-6y$). Usa el mcm.\n3. **Suma** las dos ecuaciones: la $y$ desaparece.\n4. Resuelve la $x$.\n5. **Sustituye** la $x$ en una ecuación original para sacar la $y$.\n\nEs el método que usarás en 2º de Bachillerato con 3 incógnitas (Gauss).',
+      comprueba: {
+        pregunta: 'Tienes $2y$ en una ecuación y $-3y$ en la otra. ¿Por qué multiplicas para eliminar la $y$?',
+        opciones: ['La 1ª por 3 y la 2ª por 2', 'La 1ª por 2 y la 2ª por 3', 'Las dos por 6'],
+        porque: 'Así quedan $6y$ y $-6y$, que al sumar se van. 6 es el mcm de 2 y 3.',
+      },
     },
     {
       titulo: 'Ejemplo de reducción',
       texto:
         '$$\\begin{cases} 2x + 3y = 7 \\\\ x - y = 1 \\end{cases}$$\n\nQuiero eliminar la $y$: tengo $3y$ y $-y$. Multiplico la 2ª por 3: $3x - 3y = 3$.\n\nSumo con la 1ª: $(2x + 3x) + (3y - 3y) = 7 + 3 \\Rightarrow 5x = 10 \\Rightarrow x = 2$.\n\nSustituyo en $x - y = 1$: $2 - y = 1 \\Rightarrow y = 1$.',
+      comprueba: {
+        pregunta: 'Ya sabes que $x = 2$. ¿Qué falta?',
+        opciones: ['Sustituir en una ecuación original para sacar la $y$', 'Nada, ya está resuelto', 'Volver a hacer reducción desde el principio'],
+        porque: 'La solución de un sistema es una pareja: hacen falta $x$ e $y$.',
+      },
     },
     {
       titulo: 'Sustitución e igualación',
       texto:
         '**Sustitución**: despeja una incógnita en una ecuación y sustitúyela en la otra. Cómodo cuando alguna incógnita tiene coeficiente 1.\n\n**Igualación**: despeja la misma incógnita en las dos y iguala.\n\nTodos los métodos dan la misma solución: elige el que dé cuentas más fáciles.',
+      comprueba: {
+        pregunta: 'En $\\begin{cases} y = 2x + 1 \\\\ 3x + y = 11 \\end{cases}$, ¿qué método sale solo?',
+        opciones: ['Sustitución', 'Igualación', 'Ninguno'],
+        porque: 'La $y$ ya está despejada: se mete en la segunda y queda $3x + 2x + 1 = 11$.',
+      },
     },
     {
       titulo: 'Tipos de sistemas',
       texto:
         '- **Compatible determinado**: una solución (las rectas se cortan en un punto).\n- **Compatible indeterminado**: infinitas soluciones (es la misma recta).\n- **Incompatible**: ninguna solución (rectas paralelas). Al reducir te sale algo imposible como $0 = 5$.',
+      comprueba: {
+        pregunta: 'Al reducir un sistema te sale $0 = 0$. ¿Cómo es?',
+        opciones: ['Compatible indeterminado', 'Incompatible', 'Compatible determinado'],
+        porque: '$0 = 0$ siempre es verdad: las dos ecuaciones son la misma recta y hay infinitas soluciones.',
+      },
     },
   ],
   ejemplo: {

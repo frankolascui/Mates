@@ -3,8 +3,10 @@ import { leccionPorId, todasLecciones } from '../contenido/ruta'
 import { elegir } from '../mates'
 import { estaRespondida, leerCampos, preguntaFinal, type Respuesta } from '../respuesta'
 import { clavesSesion, useGuardado } from '../almacen'
+import { useCronometro } from '../cronometro'
 import { Campos, Teclado, useAtajos } from './Campos'
-import { Cabecera, type Item } from './Sesion'
+import type { Item } from '../practica'
+import { Cabecera } from './Sesion'
 import { Tex } from './Tex'
 
 export type EstadoPrueba = { i: number; respuestas: (Respuesta | null)[]; revisando: boolean }
@@ -12,10 +14,10 @@ export type EstadoPrueba = { i: number; respuestas: (Respuesta | null)[]; revisa
 /** 4 preguntas por tema: fácil, media, difícil y una de concepto. */
 export const crearPrueba = (): Item[] =>
   todasLecciones.flatMap((l) => [
-    { leccionId: l.id, ejercicio: l.generar(1) },
+    { leccionId: l.id, nivel: 1, ejercicio: l.generar(1) },
     { leccionId: l.id, ejercicio: elegir(l.conceptos) },
-    { leccionId: l.id, ejercicio: l.generar(2) },
-    { leccionId: l.id, ejercicio: l.generar(3) },
+    { leccionId: l.id, nivel: 2, ejercicio: l.generar(2) },
+    { leccionId: l.id, nivel: 3, ejercicio: l.generar(3) },
   ])
 
 export const PREGUNTAS_PRUEBA = todasLecciones.length * 4
@@ -27,10 +29,12 @@ export const PREGUNTAS_PRUEBA = todasLecciones.length * 4
 export function Prueba({
   items,
   onSalir,
+  onTiempo,
   onFin,
 }: {
   items: Item[]
   onSalir: () => void
+  onTiempo: (ms: number) => void
   onFin: (r: (Respuesta | null)[]) => void
 }) {
   const [{ i, respuestas, revisando }, setEstado] = useGuardado<EstadoPrueba>(clavesSesion('prueba').estado, () => ({
@@ -39,6 +43,7 @@ export function Prueba({
     revisando: false,
   }))
   const [activo, setActivo] = useState(0)
+  const cronometro = useCronometro()
   const [aviso, setAviso] = useState('')
 
   const { ejercicio, leccionId } = items[i]
@@ -52,6 +57,7 @@ export function Prueba({
   function irA(k: number, extra: Partial<EstadoPrueba> = {}) {
     setAviso('')
     setActivo(0)
+    onTiempo(cronometro())
     // Si el foco se quedara en «No lo sé», el próximo Enter lo volvería a pulsar
     ;(document.activeElement as HTMLElement | null)?.blur()
     setEstado({ i: k, respuestas, revisando: false, ...extra })
@@ -80,7 +86,7 @@ export function Prueba({
     const faltan = items.length - hechas
     return (
       <div className="sesion">
-        <Cabecera hechos={hechas} total={items.length} onSalir={onSalir} />
+        <Cabecera avance={hechas / items.length} onSalir={onSalir} />
         <h2 className="titulo-grande">{faltan ? `Te ${faltan === 1 ? 'falta 1 pregunta' : `faltan ${faltan} preguntas`}` : 'Has llegado al final'}</h2>
         <p className="sub">Toca una pregunta para revisarla. Al entregar verás tus errores explicados.</p>
         {todasLecciones.map((l) => (
@@ -114,7 +120,7 @@ export function Prueba({
 
   return (
     <div className="sesion">
-      <Cabecera hechos={i} total={items.length} onSalir={onSalir}>
+      <Cabecera avance={i / items.length} onSalir={onSalir}>
         <button className="boton pequeno" onClick={() => irA(i, { revisando: true })} aria-label="Ver todas las preguntas">
           {i + 1}/{items.length}
         </button>

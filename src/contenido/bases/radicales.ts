@@ -27,26 +27,47 @@ export const radicales: Leccion = {
   id: 'radicales',
   titulo: 'Raíces y radicales',
   resumen: 'Extraer factores, sumar radicales, racionalizar y exponentes fraccionarios.',
+  habilidades: ['Extraer factores', 'Sumar radicales', 'Racionalizar y exponentes fraccionarios'],
   teoria: [
     {
       titulo: 'Extraer factores',
       texto:
         'La raíz de un producto es el producto de las raíces: $\\sqrt{a\\cdot b} = \\sqrt{a}\\cdot\\sqrt{b}$.\n\nPor eso, si dentro hay un **cuadrado perfecto** ($' + CUADRADOS.replace(/, /g, ',\\ ') + '$), puedes sacarlo:\n\n$$\\sqrt{72} = \\sqrt{36\\cdot 2} = \\sqrt{36}\\cdot\\sqrt{2} = 6\\sqrt{2}$$\n\nBusca siempre el cuadrado perfecto **más grande**. Si eliges uno pequeño ($\\sqrt{72} = 2\\sqrt{18}$) tendrás que repetir.',
+      comprueba: {
+        pregunta: 'Para simplificar $\\sqrt{48}$, ¿qué descomposición te conviene?',
+        opciones: ['$16\\cdot 3$', '$4\\cdot 12$', '$6\\cdot 8$'],
+        porque: '16 es el cuadrado perfecto más grande que divide a 48: $\\sqrt{48} = 4\\sqrt{3}$. Con $4\\cdot 12$ tendrías que repetir.',
+      },
     },
     {
       titulo: 'Sumar radicales',
       texto:
         'Solo se suman radicales **semejantes** (el mismo número dentro). Funcionan como una letra: $2\\sqrt{3} + 5\\sqrt{3} = 7\\sqrt{3}$, igual que $2x + 5x = 7x$.\n\nPor eso, **primero extrae factores** de cada raíz y después mira cuáles son semejantes:\n\n$$\\sqrt{12} + \\sqrt{27} = 2\\sqrt{3} + 3\\sqrt{3} = 5\\sqrt{3}$$\n\nError típico: $\\sqrt{4} + \\sqrt{9} \\neq \\sqrt{13}$. La raíz NO se reparte en una suma.',
+      comprueba: {
+        pregunta: '¿Cuánto es $\\sqrt{5} + \\sqrt{5}$?',
+        opciones: ['$2\\sqrt{5}$', '$\\sqrt{10}$', '$5$'],
+        porque: 'Son semejantes: igual que $x + x = 2x$. Las raíces no se juntan en una suma.',
+      },
     },
     {
       titulo: 'Racionalizar',
       texto:
         'Consiste en quitar la raíz del denominador. Si abajo hay $\\sqrt{a}$, multiplica **arriba y abajo** por $\\sqrt{a}$, porque $\\sqrt{a}\\cdot\\sqrt{a} = a$:\n\n$$\\frac{6}{\\sqrt{3}} = \\frac{6\\cdot\\sqrt{3}}{\\sqrt{3}\\cdot\\sqrt{3}} = \\frac{6\\sqrt{3}}{3} = 2\\sqrt{3}$$',
+      comprueba: {
+        pregunta: 'Para racionalizar $\\frac{2}{\\sqrt{7}}$, ¿por qué multiplicas?',
+        opciones: ['Arriba y abajo por $\\sqrt{7}$', 'Solo abajo por $\\sqrt{7}$', 'Arriba y abajo por $7$'],
+        porque: 'Hay que multiplicar arriba y abajo por lo mismo para que la fracción no cambie, y $\\sqrt{7}\\cdot\\sqrt{7} = 7$ quita la raíz.',
+      },
     },
     {
       titulo: 'Exponentes fraccionarios',
       texto:
         'Una raíz se puede escribir como potencia: el **denominador** es el índice de la raíz y el **numerador** el exponente.\n\n$$a^{\\frac{m}{n}} = \\sqrt[n]{a^m} = \\left(\\sqrt[n]{a}\\right)^m$$\n\nTruco: haz **primero la raíz** (sale un número pequeño) y después la potencia.\n\n$8^{\\frac{2}{3}} = \\left(\\sqrt[3]{8}\\right)^2 = 2^2 = 4$',
+      comprueba: {
+        pregunta: '¿Cómo se escribe $\\sqrt[3]{x^5}$ como potencia?',
+        opciones: ['$x^{\\frac{5}{3}}$', '$x^{\\frac{3}{5}}$', '$x^{15}$'],
+        porque: 'El índice de la raíz va abajo y el exponente arriba.',
+      },
     },
   ],
   ejemplo: {

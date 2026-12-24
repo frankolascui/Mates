@@ -33,31 +33,57 @@ export const polinomios: Leccion = {
   id: 'polinomios',
   titulo: 'Polinomios, Ruffini y factorización',
   resumen: 'Valor numérico, teorema del resto, Ruffini e identidades notables.',
+  habilidades: ['Valor numérico', 'Dividir con Ruffini', 'Factorizar'],
   teoria: [
     {
       titulo: 'Valor numérico',
       texto:
         'Calcular $P(a)$ es sustituir la $x$ por el número $a$. Hazlo **término a término** y **siempre con paréntesis**, sobre todo si $a$ es negativo. Si $P(x) = x^2 - 3x + 1$:\n\n$$P(-2) = (-2)^2 - 3\\cdot(-2) + 1$$\n$$= 4 + 6 + 1 = 11$$',
+      comprueba: {
+        pregunta: 'Si $P(x) = -x^2$, ¿cuánto vale $P(-3)$?',
+        opciones: ['$-9$', '$9$', '$6$'],
+        porque: '$-(-3)^2 = -(9) = -9$. El cuadrado solo afecta al $-3$; el menos de delante se queda.',
+      },
     },
     {
       titulo: 'Ruffini, paso a paso',
       texto:
         'Sirve para dividir un polinomio entre $(x - a)$. Ojo: si divides entre $(x + 2)$, entonces $a = -2$.\n\n1. Escribe los coeficientes en fila. **Si falta algún grado, pon un 0**.\n2. Pon $a$ a la izquierda.\n3. **Baja** el primer coeficiente.\n4. **Multiplica** por $a$, escríbelo debajo del siguiente y **suma**.\n5. Repite hasta el final.\n\nEl último número es el **resto**. Los demás son los coeficientes del **cociente**, que tiene un grado menos.',
+      comprueba: {
+        pregunta: 'Para dividir $x^3 - 4x + 1$ entre $(x + 2)$, ¿qué escribes?',
+        opciones: ['Coeficientes $1, 0, -4, 1$ y a la izquierda $-2$', 'Coeficientes $1, -4, 1$ y a la izquierda $-2$', 'Coeficientes $1, 0, -4, 1$ y a la izquierda $2$'],
+        porque: 'Falta el término en $x^2$, así que va un 0. Y $x + 2 = x - (-2)$, por eso se pone $-2$.',
+      },
     },
     {
       titulo: 'Teorema del resto y raíces',
       texto:
         'El resto de dividir $P(x)$ entre $(x - a)$ es exactamente $P(a)$.\n\nSi $P(a) = 0$, decimos que $a$ es una **raíz** y $(x - a)$ es un **factor**: $P(x) = (x - a)\\cdot\\text{cociente}$.\n\nLas raíces enteras solo pueden ser **divisores del término independiente**. Así sabes qué números probar.',
+      comprueba: {
+        pregunta: 'Si $P(4) = 0$, ¿qué sabes seguro?',
+        opciones: ['$(x - 4)$ es un factor de $P(x)$', '$(x + 4)$ es un factor de $P(x)$', '$P(x)$ vale siempre 0'],
+        porque: 'Si $P(a) = 0$, el resto de dividir entre $(x - a)$ es 0, así que $(x - a)$ es un factor.',
+      },
     },
     {
       titulo: 'Receta para factorizar',
       texto:
         '1. ¿Se puede sacar **factor común**? Hazlo primero.\n2. Busca una raíz entre los divisores del término independiente.\n3. Divide por **Ruffini** para bajar un grado.\n4. Cuando quede de **grado 2**, usa la fórmula de la ecuación de 2º grado.\n5. Escribe el resultado como producto de factores $(x - \\text{raíz})$.',
+      comprueba: {
+        pregunta: '¿Cuál es el primer paso para factorizar $x^3 - 5x^2 + 6x$?',
+        opciones: ['Sacar factor común $x$', 'Hacer Ruffini con $a = 1$', 'Usar la fórmula de segundo grado'],
+        porque: 'Todos los términos tienen $x$: $x(x^2 - 5x + 6)$. Después queda una de grado 2.',
+      },
     },
     {
       titulo: 'Identidades notables',
       texto:
         '$$(a+b)^2 = a^2 + 2ab + b^2$$\n$$(a-b)^2 = a^2 - 2ab + b^2$$\n$$(a+b)(a-b) = a^2 - b^2$$\n\nError típico: $(a+b)^2 \\neq a^2 + b^2$. Falta el doble producto $2ab$.',
+      comprueba: {
+        pregunta: '¿A qué es igual $(x - 5)^2$?',
+        opciones: ['$x^2 - 10x + 25$', '$x^2 - 25$', '$x^2 + 25$'],
+        porque: 'El doble producto es $2\\cdot x\\cdot 5 = 10x$, con signo menos. El último término, $5^2$, siempre es positivo.',
+      },
     },
   ],
   ejemplo: {

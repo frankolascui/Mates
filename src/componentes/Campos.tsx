@@ -45,7 +45,10 @@ export function Campos({
     const input = refs.current[activo]
     input?.focus({ preventScroll: true })
     // Con el teclado propio en pantalla, que la casilla no quede tapada
-    if (activo > 0) input?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    // (en el siguiente fotograma: al abrir una pantalla, antes se vuelve arriba del todo)
+    if (activo === 0 && !esTactil()) return
+    const id = requestAnimationFrame(() => input?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+    return () => cancelAnimationFrame(id)
   }, [paso, activo])
 
   if (paso.tipo === 'opcion') {
@@ -163,7 +166,7 @@ export function useAtajos(onEnter: () => void, onNumero?: (i: number) => void) {
       const el = e.target as HTMLElement
       if (e.key === 'Enter') {
         // Si hay otro botón enfocado (Salir, Teoría...), Enter pulsa ese botón
-        if (el.closest('button, summary') && !el.closest('.opcion, .principal')) return
+        if (el.closest('button, summary') && !el.closest('.opcion, .ficha, .principal')) return
         e.preventDefault()
         onEnter()
       } else if (onNumero && /^[1-9]$/.test(e.key) && el.tagName !== 'INPUT') {

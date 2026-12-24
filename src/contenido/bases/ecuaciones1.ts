@@ -9,26 +9,47 @@ export const ecuaciones1: Leccion = {
   id: 'ecuaciones1',
   titulo: 'Ecuaciones de primer grado',
   resumen: 'Quitar paréntesis y denominadores, agrupar y despejar.',
+  habilidades: ['Agrupar y despejar', 'Con paréntesis', 'Con denominadores'],
   teoria: [
     {
       titulo: 'La idea: una balanza',
       texto:
         'Una ecuación es una balanza en equilibrio. Puedes hacer lo que quieras **siempre que lo hagas en los dos lados**: sumar, restar, multiplicar o dividir por el mismo número.\n\n"Pasar al otro lado" es un atajo de eso:\n\n- Lo que está **sumando** pasa **restando** (y al revés).\n- Lo que está **multiplicando** pasa **dividiendo**, con su signo.',
+      comprueba: {
+        pregunta: 'En $5x = -20$, ¿qué haces para despejar $x$?',
+        opciones: ['Dividir entre $5$', 'Restar $5$', 'Dividir entre $-5$'],
+        porque: 'El 5 multiplica a la $x$, así que pasa dividiendo con su mismo signo: $x = \\frac{-20}{5} = -4$.',
+      },
     },
     {
       titulo: 'El método, siempre en este orden',
       texto:
         '1. **Quitar denominadores**: multiplica todo por el mcm.\n2. **Quitar paréntesis**: multiplica lo de fuera por cada término de dentro.\n3. **Agrupar**: las $x$ a la izquierda, los números a la derecha.\n4. **Reducir**: suma lo de cada lado. Queda $ax = b$.\n5. **Despejar**: $x = \\frac{b}{a}$.\n6. **Comprobar**: sustituye en la ecuación original.\n\nEscribe una línea por paso. Así, si te equivocas, sabes dónde.',
+      comprueba: {
+        pregunta: 'En una ecuación con paréntesis y denominadores, ¿qué quitas antes?',
+        opciones: ['Los denominadores', 'Los paréntesis', 'Las $x$ de la derecha'],
+        porque: 'Según el método: denominadores, paréntesis, agrupar, reducir y despejar.',
+      },
     },
     {
       titulo: 'Quitar paréntesis: cuidado con el signo',
       texto:
         'El número de fuera multiplica a **todos** los términos de dentro:\n\n$$3(x - 2) = 3x - 6$$\n\nSi delante hay un **menos**, cambia el signo de todo lo de dentro:\n\n$$-2(x - 4) = -2x + 8$$',
+      comprueba: {
+        pregunta: '¿A qué es igual $-(x - 7)$?',
+        opciones: ['$-x + 7$', '$-x - 7$', '$x + 7$'],
+        porque: 'El menos de fuera cambia el signo de todos los términos de dentro.',
+      },
     },
     {
       titulo: 'Quitar denominadores',
       texto:
         'Multiplica **cada término** por el mcm de los denominadores, también los que no tienen denominador. Cada fracción se convierte en (mcm : denominador) por su numerador.\n\n$$\\frac{x}{2} + \\frac{x-1}{3} = 3 \\xrightarrow{\\ \\cdot 6\\ } 3x + 2(x-1) = 18$$\n\nEl numerador $(x-1)$ va **entre paréntesis**, porque el 2 multiplica a todo.',
+      comprueba: {
+        pregunta: 'Al multiplicar $\\frac{x}{4} + 1 = \\frac{x}{2}$ por 4, ¿qué queda?',
+        opciones: ['$x + 4 = 2x$', '$x + 1 = 2x$', '$x + 4 = x$'],
+        porque: 'Se multiplica cada término, también el 1: $4\\cdot 1 = 4$ y $4\\cdot\\frac{x}{2} = 2x$.',
+      },
     },
   ],
   ejemplo: {

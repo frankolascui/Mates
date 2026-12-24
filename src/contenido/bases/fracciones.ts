@@ -53,26 +53,47 @@ export const fracciones: Leccion = {
   id: 'fracciones',
   titulo: 'Fracciones y operaciones combinadas',
   resumen: 'Sumar, multiplicar y dividir fracciones respetando el orden de las operaciones.',
+  habilidades: ['Sumar y restar', 'Combinadas con multiplicación', 'Paréntesis y división'],
   teoria: [
     {
       titulo: 'Qué es simplificar',
       texto:
         'Una fracción no cambia si multiplicas o divides **arriba y abajo por el mismo número**. Simplificar es dividir ambos por su **máximo común divisor** hasta que ya no compartan ningún divisor.\n\n$$\\frac{12}{18} = \\frac{12:6}{18:6} = \\frac{2}{3}$$\n\nEl resultado final siempre se da simplificado.',
+      comprueba: {
+        pregunta: '¿Cuál es $\\frac{20}{30}$ simplificada del todo?',
+        opciones: ['$\\frac{2}{3}$', '$\\frac{10}{15}$', '$\\frac{4}{6}$'],
+        porque: 'El máximo común divisor de 20 y 30 es 10: $\\frac{20:10}{30:10} = \\frac{2}{3}$. Las otras dos valen lo mismo, pero aún se pueden reducir.',
+      },
     },
     {
       titulo: 'Sumar y restar: el método del mcm',
       texto:
         'Solo se pueden sumar fracciones que tengan el **mismo denominador** (no puedes sumar cuartos con sextos, igual que no sumas metros con centímetros sin convertir).\n\n1. Calcula el **mcm** de los denominadores.\n2. Pasa cada fracción a ese denominador: divide el mcm entre su denominador y **multiplica arriba por lo que salga**.\n3. Suma o resta los numeradores. El denominador **no se toca**.\n4. Simplifica.\n\n$$\\frac{1}{4} + \\frac{5}{6} = \\frac{3}{12} + \\frac{10}{12} = \\frac{13}{12}$$',
+      comprueba: {
+        pregunta: 'Para sumar $\\frac{1}{4} + \\frac{1}{6}$, ¿en qué se convierte $\\frac{1}{6}$?',
+        opciones: ['$\\frac{2}{12}$', '$\\frac{1}{12}$', '$\\frac{3}{12}$'],
+        porque: 'El mcm es 12 y $12 : 6 = 2$, así que se multiplica por 2 arriba y abajo. $\\frac{1}{12}$ cambia el denominador pero olvida el numerador.',
+      },
     },
     {
       titulo: 'Multiplicar y dividir',
       texto:
         '**Multiplicar**: numerador por numerador y denominador por denominador. Truco: simplifica **antes** de multiplicar, cruzando números, y las cuentas salen más pequeñas.\n\n$$\\frac{2}{3}\\cdot\\frac{9}{4} = \\frac{2\\cdot 9}{3\\cdot 4} = \\frac{18}{12} = \\frac{3}{2}$$\n\n**Dividir** es multiplicar por la **inversa** (dar la vuelta a la segunda fracción):\n\n$$\\frac{2}{3} : \\frac{4}{5} = \\frac{2}{3}\\cdot\\frac{5}{4} = \\frac{10}{12} = \\frac{5}{6}$$',
+      comprueba: {
+        pregunta: '¿A qué es igual $\\frac{3}{5} : \\frac{2}{7}$?',
+        opciones: ['$\\frac{3}{5}\\cdot\\frac{7}{2}$', '$\\frac{5}{3}\\cdot\\frac{2}{7}$', '$\\frac{3}{5}\\cdot\\frac{2}{7}$'],
+        porque: 'Se da la vuelta solo a la segunda, la que divide. La primera se queda igual.',
+      },
     },
     {
       titulo: 'El orden de las operaciones',
       texto:
         'Cuando hay varias operaciones, se hacen **siempre** en este orden:\n\n1. **Paréntesis**\n2. **Potencias y raíces**\n3. **Multiplicaciones y divisiones**, de izquierda a derecha\n4. **Sumas y restas**\n\nError típico: en $2 + 3\\cdot 4$ sumar primero. Lo correcto es $2 + 12 = 14$, no $5\\cdot 4 = 20$.\n\nConsejo: antes de calcular nada, **subraya qué va primero**. Escribe una línea por cada operación que hagas.',
+      comprueba: {
+        pregunta: 'En $10 - 6 : 2$, ¿qué haces primero?',
+        opciones: ['$6 : 2$', '$10 - 6$', 'Da igual el orden'],
+        porque: 'La división va antes que la resta: $10 - 3 = 7$. Si restas primero sale $4 : 2 = 2$, que está mal.',
+      },
     },
   ],
   ejemplo: {

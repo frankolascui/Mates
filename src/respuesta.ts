@@ -87,13 +87,16 @@ export function textoRespuesta(e: Ejercicio, r: Respuesta | 'correcta'): string 
     .join('\n')
 }
 
-/** Explica qué ha fallado en una respuesta incorrecta de la prueba. */
-export function diagnosticar(e: Ejercicio, r?: Respuesta): { seguro: boolean; texto: string } {
+/**
+ * Explica qué ha fallado en una respuesta incorrecta.
+ * Con reintento = true aún puede volver a probar: orienta sin dar el resultado.
+ */
+export function diagnosticar(e: Ejercicio, r?: Respuesta, reintento = false): { seguro: boolean; texto: string } {
   const p = preguntaFinal(e)
   if (!r || r.nose || !estaRespondida(e, r)) {
     return { seguro: true, texto: 'No la respondiste. Sigue el procedimiento de abajo línea a línea.' }
   }
-  if (p.tipo === 'opcion') return { seguro: true, texto: p.solucion }
+  if (p.tipo === 'opcion') return { seguro: true, texto: reintento ? p.pista : p.solucion }
   const nums = leerCampos(p.campos, r.valores) as number[]
   const bien = p.campos.map((c) => c.valor)
 
@@ -113,7 +116,7 @@ export function diagnosticar(e: Ejercicio, r?: Respuesta): { seguro: boolean; te
       if (buenas.length) {
         return {
           seguro: true,
-          texto: `Tienes bien ${buenas.map((v) => `$${texDeNumero(v)}$`).join(' y ')}. Falta ${quedan.map((v) => `$${texDeNumero(v)}$`).join(' y ')}.`,
+          texto: `Tienes bien ${buenas.map((v) => `$${texDeNumero(v)}$`).join(' y ')}. ${reintento ? 'Revisa lo demás.' : `Falta ${quedan.map((v) => `$${texDeNumero(v)}$`).join(' y ')}.`}`,
         }
       }
     } else {
@@ -129,6 +132,8 @@ export function diagnosticar(e: Ejercicio, r?: Respuesta): { seguro: boolean; te
   }
   return {
     seguro: true,
-    texto: 'No coincide con ningún fallo típico. Compara tu hoja con el procedimiento y busca la primera línea distinta: ahí está el error.',
+    texto: reintento
+      ? 'No coincide con ningún fallo típico. Revisa tu hoja línea a línea: signos, paréntesis y orden de las operaciones.'
+      : 'No coincide con ningún fallo típico. Compara tu hoja con el procedimiento y busca la primera línea distinta: ahí está el error.',
   }
 }

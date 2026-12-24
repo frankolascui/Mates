@@ -9,26 +9,47 @@ export const potencias: Leccion = {
   id: 'potencias',
   titulo: 'Potencias y sus propiedades',
   resumen: 'Exponentes negativos, producto y cociente de potencias, potencia de potencia.',
+  habilidades: ['Producto y cociente', 'Exponente negativo', 'Cambiar a la misma base'],
   teoria: [
     {
       titulo: 'Por qué funcionan las propiedades',
       texto:
         'Una potencia es una multiplicación repetida: $2^3 = 2\\cdot 2\\cdot 2$. Por eso:\n\n$$2^3\\cdot 2^2 = (2\\cdot 2\\cdot 2)\\cdot(2\\cdot 2) = 2^5$$\n\nSe han **sumado** los exponentes. No hay que memorizar sin más: si dudas, escríbelo en forma de multiplicación y lo verás.',
+      comprueba: {
+        pregunta: '¿Qué es $5^4$?',
+        opciones: ['$5\\cdot 5\\cdot 5\\cdot 5$', '$5\\cdot 4$', '$4\\cdot 4\\cdot 4\\cdot 4\\cdot 4$'],
+        porque: 'El exponente dice cuántas veces se multiplica la base por sí misma.',
+      },
     },
     {
       titulo: 'Las propiedades (misma base)',
       texto:
         '$$a^m\\cdot a^n = a^{m+n} \\qquad \\frac{a^m}{a^n} = a^{m-n} \\qquad (a^m)^n = a^{m\\cdot n}$$\n\n- Multiplicar → **sumar** exponentes.\n- Dividir → **restar** exponentes (el de arriba menos el de abajo).\n- Potencia de potencia → **multiplicar** exponentes.\n- $a^0 = 1$ y $a^1 = a$.\n\nSolo funcionan con la **misma base**. Si las bases son distintas pero "parientes" (4, 8, 16 son potencias de 2), primero escríbelas con la misma base.',
+      comprueba: {
+        pregunta: '¿A qué es igual $(3^2)^4$?',
+        opciones: ['$3^8$', '$3^6$', '$9^8$'],
+        porque: 'Potencia de potencia: los exponentes se multiplican, $2\\cdot 4 = 8$. Se suman solo cuando multiplicas dos potencias.',
+      },
     },
     {
       titulo: 'Exponente negativo',
       texto:
         'Un exponente negativo **no hace negativo el número**: significa dar la vuelta.\n\n$$a^{-n} = \\frac{1}{a^n} \\qquad \\left(\\frac{a}{b}\\right)^{-n} = \\left(\\frac{b}{a}\\right)^{n}$$\n\nEjemplo: $\\left(\\frac{2}{3}\\right)^{-2} = \\left(\\frac{3}{2}\\right)^2 = \\frac{9}{4}$',
+      comprueba: {
+        pregunta: '¿Cuánto vale $5^{-2}$?',
+        opciones: ['$\\frac{1}{25}$', '$-25$', '$-10$'],
+        porque: 'El menos del exponente da la vuelta a la base: $\\frac{1}{5^2} = \\frac{1}{25}$. El resultado es positivo.',
+      },
     },
     {
       titulo: 'Cuidado con los signos',
       texto:
         '$(-2)^2 = 4$ pero $-2^2 = -4$: sin paréntesis, el exponente solo afecta al 2, no al signo.\n\nBase negativa con exponente **par** → positivo. Con exponente **impar** → negativo: $(-2)^3 = -8$.',
+      comprueba: {
+        pregunta: '¿Cuánto vale $(-1)^7$?',
+        opciones: ['$-1$', '$1$', '$-7$'],
+        porque: 'Base negativa y exponente impar: el resultado es negativo.',
+      },
     },
   ],
   ejemplo: {

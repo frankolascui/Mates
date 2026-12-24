@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Ejercicio as TEjercicio, Paso } from '../tipos'
 import { corregirPaso, texDeEntrada } from '../respuesta'
 import { useGuardado } from '../almacen'
+import type { Resultado } from '../practica'
 import { Campos, Teclado, esTactil, useAtajos } from './Campos'
 import { Procedimiento } from './Procedimiento'
 import { Tex } from './Tex'
@@ -42,7 +43,7 @@ export function Ejercicio({
   ejercicio: TEjercicio
   /** Dónde se guarda por dónde vas */
   clave: string
-  onFin: (r: { acierto: boolean; fallos: boolean[]; respuestas: string[] }) => void
+  onFin: (r: Omit<Resultado, 'leccionId'>) => void
 }) {
   const [e, setE] = useGuardado<Estado>(clave, inicial)
   const [aviso, setAviso] = useState('')
@@ -73,7 +74,8 @@ export function Ejercicio({
   }
 
   function seguir() {
-    if (ultimo) return onFin({ acierto: !e.fallos.some(Boolean), fallos: e.fallos, respuestas: e.respuestas })
+    const acierto = !e.fallos.some(Boolean)
+    if (ultimo) return onFin({ acierto, nota: acierto ? 'bien' : 'mal', fallos: e.fallos, respuestas: e.respuestas })
     setActivo(0)
     setE({ ...inicial(), paso: e.paso + 1, fallos: e.fallos, respuestas: e.respuestas })
   }

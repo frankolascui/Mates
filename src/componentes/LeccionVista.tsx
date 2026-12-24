@@ -1,47 +1,54 @@
 import { useEffect, useState } from 'react'
 import type { Leccion } from '../tipos'
-import type { EstadoLeccion } from '../progreso'
+import { cajaDe, type Progreso } from '../progreso'
 import { borrarSesion, clavesSesion, useGuardado } from '../almacen'
-import { mezclar } from '../mates'
+import { avanceLeccion, siguienteDeLeccion, type Item, type Resultado } from '../practica'
+import { useCronometro } from '../cronometro'
+import { Comprobacion } from './Comprobacion'
+import { Dominio } from './Dominio'
 import { Dialogo } from './Panel'
 import { Procedimiento } from './Procedimiento'
 import { Tex } from './Tex'
-import { Sesion, type Item, type Resultado } from './Sesion'
-
-/** Ejercicios de una práctica: de fácil a difícil, con 2 preguntas de concepto intercaladas. */
-export function crearPractica(l: Leccion): Item[] {
-  const niveles = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3] as const
-  const items: Item[] = niveles.map((n) => ({ leccionId: l.id, ejercicio: l.generar(n) }))
-  const conceptos = mezclar(l.conceptos).slice(0, 2)
-  conceptos.forEach((c, k) => items.splice(3 + k * 4, 0, { leccionId: l.id, ejercicio: c }))
-  return items
-}
+import { Sesion } from './Sesion'
 
 type Fase = 'inicio' | 'teoria' | 'ejemplo' | 'practica'
-export type EstadoFase = { fase: Fase; tarjeta: number; pasosVistos: number }
+export type EstadoFase = {
+  fase: Fase
+  tarjeta: number
+  pasosVistos: number
+  /** Opción elegida en la pregunta de cada tarjeta */
+  comprobadas?: Record<number, number>
+  /** Niveles que ya te salían al empezar: en esos no hace falta guía */
+  sabidas?: boolean[]
+}
 
 export const idLeccion = (id: string) => `leccion-${id}`
 
 export function LeccionVista({
   leccion,
-  estado,
+  progreso,
   onSalir,
   onReiniciar,
+  onTiempo,
+  onEjercicio,
   onFin,
 }: {
   leccion: Leccion
-  estado?: EstadoLeccion
+  progreso: Progreso
   onSalir: () => void
   onReiniciar: () => void
-  onFin: (r: Resultado[], items: Item[]) => void
+  onTiempo: (ms: number) => void
+  onEjercicio: (item: Item, r: Resultado, ms: number) => void
+  onFin: (items: Item[], r: Resultado[]) => void
 }) {
   const claves = clavesSesion(idLeccion(leccion.id))
-  const [{ fase, tarjeta, pasosVistos }, setDonde] = useGuardado<EstadoFase>(claves.fase, () => ({
+  const [{ fase, tarjeta, pasosVistos, comprobadas = {}, sabidas = [] }, setDonde] = useGuardado<EstadoFase>(claves.fase, () => ({
     fase: 'inicio',
     tarjeta: 0,
     pasosVistos: 1,
+    sabidas: [1, 2, 3].map((n) => cajaDe(progreso, leccion.id, n) >= 0),
   }))
-  const [items] = useGuardado<Item[]>(claves.items, () => crearPractica(leccion))
+  const cronometro = useCronometro()
   const [reiniciar, setReiniciar] = useState(false)
   const setFase = (f: Fase) => setDonde((d) => ({ ...d, fase: f }))
   const setTarjeta = (t: number) => setDonde((d) => ({ ...d, tarjeta: t }))
@@ -49,7 +56,11 @@ export function LeccionVista({
   const nTeoria = leccion.teoria.length
   const nEjemplo = leccion.ejemplo.pasos.length
 
+  const sinComprobar = fase === 'teoria' && comprobadas[tarjeta] === undefined
+
   function avanzar() {
+    if (sinComprobar) return
+    onTiempo(cronometro())
     if (fase === 'teoria') {
       if (tarjeta + 1 < nTeoria) setTarjeta(tarjeta + 1)
       else setFase('ejemplo')
@@ -84,11 +95,14 @@ export function LeccionVista({
   if (fase === 'practica') {
     return (
       <Sesion
-        titulo={leccion.titulo}
         id={idLeccion(leccion.id)}
-        items={items}
+        mostrarHabilidad
+        crear={() => [siguienteDeLeccion(leccion, [], [], sabidas)!]}
+        siguiente={(items, r) => siguienteDeLeccion(leccion, items, r, sabidas)}
+        avance={avanceLeccion}
         onSalir={onSalir}
-        onFin={(r) => onFin(r, items)}
+        onEjercicio={onEjercicio}
+        onFin={onFin}
       />
     )
   }
@@ -135,40 +149,38 @@ export function LeccionVista({
           <h2>{leccion.titulo}</h2>
           <p className="nota" style={{ fontSize: 16, color: 'var(--suave)' }}>{leccion.resumen}</p>
           <div className="titulo-procedimiento" style={{ marginTop: 24 }}>
-            Lo que vas a aprender
+            Lo que vas a dominar
           </div>
-          <ul className="fases">
-            {leccion.teoria.map((t) => (
-              <li key={t.titulo}>{t.titulo}</li>
+          <ul className="detalle compacto">
+            {leccion.habilidades.map((h, k) => (
+              <li key={h}>
+                <span>{h}</span>
+                <Dominio caja={cajaDe(progreso, leccion.id, k + 1)} />
+              </li>
             ))}
           </ul>
-          <div className="titulo-procedimiento" style={{ marginTop: 20 }}>
+          <div className="titulo-procedimiento" style={{ marginTop: 24 }}>
             Cómo es la lección
           </div>
           <ol className="fases">
             <li>
-              <b>Teoría</b>: {nTeoria} tarjetas cortas
+              <b>Teoría</b>: {nTeoria} tarjetas, cada una con una pregunta rápida
             </li>
             <li>
               <b>Ejemplo resuelto</b>, paso a paso
             </li>
             <li>
-              <b>Práctica</b>: 12 ejercicios de fácil a difícil, corregidos paso a paso
+              <b>Práctica</b>: primero guiada y después por tu cuenta. Subes de nivel con 2 aciertos sin ayuda
             </li>
           </ol>
-          <p className="nota">
-            Unos 25 minutos. Ten papel y boli: haz cada paso en el papel antes de escribirlo aquí. Se guarda todo:
-            puedes parar cuando quieras y seguir después.
-          </p>
+          <p className="nota">Ten papel y boli. Se guarda todo: puedes parar cuando quieras.</p>
           <div className="botones">
             <button className="boton principal" autoFocus onClick={() => setFase('teoria')}>
               Empezar
             </button>
-            {estado?.completada && (
-              <button className="boton" onClick={() => setFase('practica')}>
-                Ir directo a practicar
-              </button>
-            )}
+            <button className="boton" onClick={() => setFase('practica')}>
+              Ir directo a practicar
+            </button>
           </div>
         </div>
       )}
@@ -185,8 +197,14 @@ export function LeccionVista({
           </div>
           <h2>{leccion.teoria[tarjeta].titulo}</h2>
           <Tex t={leccion.teoria[tarjeta].texto} />
+          <Comprobacion
+            datos={leccion.teoria[tarjeta].comprueba}
+            elegida={comprobadas[tarjeta]}
+            onElegir={(k) => setDonde((d) => ({ ...d, comprobadas: { ...d.comprobadas, [tarjeta]: k } }))}
+            onEnter={avanzar}
+          />
           <div className="botones">
-            <button className="boton principal" autoFocus onClick={avanzar}>
+            <button className="boton principal" disabled={sinComprobar} onClick={avanzar}>
               {tarjeta + 1 < nTeoria ? 'Siguiente' : 'Ver un ejemplo resuelto'}
             </button>
             {tarjeta > 0 && (
@@ -195,7 +213,6 @@ export function LeccionVista({
               </button>
             )}
           </div>
-          <p className="nota nota-teclado">También puedes usar las flechas del teclado.</p>
         </div>
       )}
 

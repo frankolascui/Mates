@@ -1,7 +1,8 @@
 # Mates Excelsior
 
 App para aprender matemáticas de Bachillerato al estilo Duolingo, con lecciones de unos 25 minutos.
-Cada ejercicio se resuelve **paso a paso**: la app corrige cada paso y va escribiendo el procedimiento.
+Primero practicas **guiado, paso a paso**, y después **por tu cuenta**: subes de nivel cuando aciertas sin ayuda.
+Lo que fallas vuelve otro día (cuaderno de errores) y lo aprendido se repasa con repetición espaciada. Funciona sin conexión.
 
 Web: https://frankolascui.github.io/Mates/
 
@@ -16,8 +17,10 @@ npm run dev
 
 - `src/contenido/bases/`: una lección por archivo (teoría, ejemplo resuelto y generador de ejercicios).
 - `src/contenido/ruta.ts`: la hoja de ruta completa (bases → 1º → 2º Bach).
-- `src/componentes/`: las pantallas (mapa, lección, ejercicio paso a paso, prueba de nivel, resultados).
+- `src/componentes/`: las pantallas (Hoy, Temario, Progreso, lección, ejercicios, prueba de nivel, resultados).
 - `src/almacen.ts`: guarda todo en el dispositivo (localStorage), también las sesiones a medias.
 - `src/respuesta.ts`: corrige las respuestas y explica el error más probable.
-- `src/progreso.ts`: XP, racha y repaso espaciado.
+- `src/practica.ts`: decide qué ejercicio toca (guiado o por tu cuenta, y cuándo subir de nivel).
+- `src/progreso.ts`: XP, racha, habilidades con repaso espaciado y cuaderno de errores.
+- `src/sw.js`: copia de la app en el dispositivo para usarla sin conexión.
 - `.github/workflows/pages.yml`: cada push a `main` publica la web en GitHub Pages.

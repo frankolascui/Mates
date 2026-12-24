@@ -61,26 +61,47 @@ export const ecuaciones2: Leccion = {
   id: 'ecuaciones2',
   titulo: 'Ecuaciones de segundo grado',
   resumen: 'Fórmula, discriminante y ecuaciones incompletas.',
+  habilidades: ['Incompletas', 'Completas sencillas', 'Completas con a distinto de 1'],
   teoria: [
     {
       titulo: 'Antes de nada: ordenar',
       texto:
         'La forma general es $ax^2 + bx + c = 0$. Antes de aplicar nada:\n\n1. Pasa **todo a un lado**, para que al otro quede 0.\n2. Ordena: $x^2$, luego $x$, luego el número.\n3. Identifica $a$, $b$ y $c$ **con su signo**.\n\nEn $3x - x^2 = -4$ ordenado queda $-x^2 + 3x + 4 = 0$: $a = -1$, $b = 3$, $c = 4$.',
+      comprueba: {
+        pregunta: 'En $x^2 = 7x - 10$, ¿cuánto valen $a$, $b$ y $c$?',
+        opciones: ['$a = 1,\\ b = -7,\\ c = 10$', '$a = 1,\\ b = 7,\\ c = -10$', '$a = 1,\\ b = -7,\\ c = -10$'],
+        porque: 'Primero todo a un lado: $x^2 - 7x + 10 = 0$. Los signos cambian al pasar.',
+      },
     },
     {
       titulo: 'La fórmula',
       texto:
         '$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$\n\nPara no liarte, hazla **por partes**:\n\n1. Calcula $\\Delta = b^2 - 4ac$ aparte.\n2. Calcula $\\sqrt{\\Delta}$.\n3. Escribe $x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}$ con los números.\n4. Saca $x_1$ con $+$ y $x_2$ con $-$.',
+      comprueba: {
+        pregunta: 'En $2x^2 - 5x + 3 = 0$, ¿cuánto vale $-b$?',
+        opciones: ['$5$', '$-5$', '$-2$'],
+        porque: '$b = -5$, así que $-b = 5$. Es el fallo de signo más común de la fórmula.',
+      },
     },
     {
       titulo: 'El discriminante',
       texto:
         '$\\Delta = b^2 - 4ac$ te dice cuántas soluciones hay **antes de resolver**:\n\n- $\\Delta > 0$: dos soluciones distintas.\n- $\\Delta = 0$: una solución (doble).\n- $\\Delta < 0$: ninguna solución real (no existe la raíz de un negativo).\n\nCuidado: $b^2$ siempre es positivo. $(-3)^2 = 9$, no $-9$.',
+      comprueba: {
+        pregunta: 'Si $\\Delta = 0$, ¿cuántas soluciones distintas hay?',
+        opciones: ['Una (doble)', 'Dos', 'Ninguna'],
+        porque: '$\\pm\\sqrt{0}$ no suma ni resta nada: las dos soluciones coinciden.',
+      },
     },
     {
       titulo: 'Incompletas: más rápido sin fórmula',
       texto:
         '**Falta $c$** ($ax^2 + bx = 0$): saca factor común $x$.\n$$2x^2 - 6x = 0 \\Rightarrow 2x(x - 3) = 0 \\Rightarrow x = 0 \\text{ o } x = 3$$\n\n**Falta $b$** ($ax^2 + c = 0$): despeja $x^2$ y haz la raíz, **con $\\pm$**.\n$$x^2 - 9 = 0 \\Rightarrow x^2 = 9 \\Rightarrow x = \\pm 3$$\n\nErrores típicos: olvidar la solución negativa, o dividir entre $x$ y perder el $x = 0$.',
+      comprueba: {
+        pregunta: '¿Cuáles son las soluciones de $x^2 - 4x = 0$?',
+        opciones: ['$x = 0$ y $x = 4$', 'Solo $x = 4$', '$x = 2$ y $x = -2$'],
+        porque: 'Factor común: $x(x - 4) = 0$. Si divides entre $x$, pierdes la solución $x = 0$.',
+      },
     },
   ],
   ejemplo: {
