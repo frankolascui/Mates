@@ -25,6 +25,7 @@ function pasosExtraer(k: number, r: number, cual = '') {
 
 export const radicales: Leccion = {
   id: 'radicales',
+  simbolo: '\\sqrt{a}',
   titulo: 'Raíces y radicales',
   resumen: 'Extraer factores, sumar radicales, racionalizar y exponentes fraccionarios.',
   habilidades: ['Extraer factores', 'Sumar radicales', 'Racionalizar y exponentes fraccionarios'],

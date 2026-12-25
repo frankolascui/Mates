@@ -7,6 +7,8 @@ const escapar = (s: string) =>
 /** Convierte una línea con $fórmulas$ y **negritas** en HTML. */
 function enLinea(linea: string): string {
   return linea
+    // "($D$)" pasa a "$(D)$": así el paréntesis no se queda solo al final de una línea
+    .replace(/\((\$)([^$]{1,12})\$\)/g, '$1($2)$1')
     .split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g)
     .map((trozo) => {
       if (trozo.startsWith('$$')) {

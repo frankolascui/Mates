@@ -7,6 +7,7 @@ const par = (n: number) => (n < 0 ? `(${n})` : String(n))
 
 export const potencias: Leccion = {
   id: 'potencias',
+  simbolo: 'a^n',
   titulo: 'Potencias y sus propiedades',
   resumen: 'Exponentes negativos, producto y cociente de potencias, potencia de potencia.',
   habilidades: ['Producto y cociente', 'Exponente negativo', 'Cambiar a la misma base'],

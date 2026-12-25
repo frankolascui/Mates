@@ -6,12 +6,14 @@ const p = (n: number) => (n < 0 ? `(${n})` : String(n))
 
 export const sistemas: Leccion = {
   id: 'sistemas',
+  simbolo: '\\{',
   titulo: 'Sistemas de ecuaciones lineales',
   resumen: 'Sustitución, igualación y reducción. Tipos de sistemas.',
   habilidades: ['Reducción directa', 'Reducción multiplicando', 'Reducción con las dos'],
   teoria: [
     {
       titulo: 'Qué es resolver un sistema',
+      figura: 'sistema',
       texto:
         'Buscar los valores de $x$ e $y$ que cumplen **las dos ecuaciones a la vez**. Cada ecuación es una recta; la solución es el punto donde se cortan.\n\nIdea de todos los métodos: **eliminar una incógnita** para quedarte con una ecuación de primer grado, que ya sabes resolver.',
       comprueba: {

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { META_MINUTOS, dia, minutosDe, rachaActual, type Progreso } from '../progreso'
 import { escribir, leer } from '../almacen'
+import { Tangente } from './Figuras'
 import { Dialogo } from './Panel'
 
 /** Una sesión empezada y sin terminar */
@@ -62,12 +63,14 @@ export function Hoy({
   enCurso,
   tareas,
   guardadoOk,
+  onTemario,
   onDescartar,
 }: {
   progreso: Progreso
   enCurso: EnCurso[]
   tareas: Tarea[]
   guardadoOk: boolean
+  onTemario: () => void
   onDescartar: (id: string) => void
 }) {
   const [descartar, setDescartar] = useState<EnCurso | null>(null)
@@ -87,6 +90,8 @@ export function Hoy({
           </span>
         </div>
       </header>
+
+      <Tangente portada />
 
       <section className="meta-dia" aria-label="Objetivo de hoy">
         <div>
@@ -171,6 +176,10 @@ export function Hoy({
           <p>Mañana miramos qué toca repasar. Si quieres seguir, practica cualquier habilidad desde Progreso.</p>
         </section>
       )}
+
+      <button className="enlace" onClick={onTemario}>
+        ¿En clase vais por otro tema? Elígelo en el temario
+      </button>
 
       <AvisoInstalar />
 

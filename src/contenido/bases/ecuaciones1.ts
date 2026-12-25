@@ -7,6 +7,7 @@ const p = (n: number) => (n < 0 ? `(${n})` : String(n))
 
 export const ecuaciones1: Leccion = {
   id: 'ecuaciones1',
+  simbolo: 'x=',
   titulo: 'Ecuaciones de primer grado',
   resumen: 'Quitar paréntesis y denominadores, agrupar y despejar.',
   habilidades: ['Agrupar y despejar', 'Con paréntesis', 'Con denominadores'],

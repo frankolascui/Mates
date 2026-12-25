@@ -39,9 +39,13 @@ export function corregirPaso(p: Paso, valores: string[], elegida: number | null)
  * Las preguntas de concepto ya son de una sola pregunta (elegir opción).
  */
 export function preguntaFinal(e: Ejercicio): Paso {
+  if (e.finalOpcion) return e.finalOpcion
   if (!e.final) return e.pasos[e.pasos.length - 1]
   return { tipo: 'numero', pregunta: '', campos: e.final.campos, sinOrden: e.final.sinOrden, pista: '', solucion: '' }
 }
+
+/** Las preguntas de concepto tienen un solo paso y no piden resultado final */
+export const esConcepto = (e: Ejercicio) => !e.final && !e.finalOpcion
 
 export const estaRespondida = (e: Ejercicio, r?: Respuesta): boolean =>
   !!r && (!!r.nose || typeof corregirPaso(preguntaFinal(e), r.valores ?? [], r.elegida ?? null) === 'boolean')
@@ -56,6 +60,8 @@ export function texDeNumero(v: number): string {
   }
   return String(v)
 }
+
+const decimalTex = (v: number) => String(Number(v.toFixed(6))).replace('.', '{,}')
 
 /** Cómo entiende la app lo que escribes, en LaTeX (y simplificado). null si no se entiende. */
 export function texDeEntrada(texto: string): string | null {
@@ -80,7 +86,7 @@ export function textoRespuesta(e: Ejercicio, r: Respuesta | 'correcta'): string 
   return p.campos
     .map((c, i) => {
       const escrito = r === 'correcta' ? '' : (r.valores?.[i] ?? '')
-      const t = r === 'correcta' ? texDeNumero(c.valor) : texDeEntrada(escrito)
+      const t = r === 'correcta' ? (c.decimal ? decimalTex(c.valor) : texDeNumero(c.valor)) : texDeEntrada(escrito)
       const valor = t === null ? escrito.replace(/\$/g, '').trim() || '—' : `$${t}$`
       return p.campos.length > 1 ? `${c.etiqueta}: ${valor}` : valor
     })
@@ -96,6 +102,7 @@ export function diagnosticar(e: Ejercicio, r?: Respuesta, reintento = false): { 
   if (!r || r.nose || !estaRespondida(e, r)) {
     return { seguro: true, texto: 'No la respondiste. Sigue el procedimiento de abajo línea a línea.' }
   }
+  if (p.tipo === 'opcion' && p.motivos) return { seguro: false, texto: p.motivos[r.elegida ?? 0] }
   if (p.tipo === 'opcion') return { seguro: true, texto: reintento ? p.pista : p.solucion }
   const nums = leerCampos(p.campos, r.valores) as number[]
   const bien = p.campos.map((c) => c.valor)

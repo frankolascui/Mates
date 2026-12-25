@@ -1,6 +1,7 @@
 import { ruta } from '../contenido/ruta'
 import { cajaDe, type Progreso } from '../progreso'
 import { Dominio } from './Dominio'
+import { TexLinea } from './Tex'
 
 /** Todo el camino, de las bases a 2º de Bachillerato. */
 export function Temario({
@@ -19,7 +20,7 @@ export function Temario({
       </header>
       {ruta.map((bloque) =>
         bloque.lecciones.length ? (
-          <section className="bloque primero" key={bloque.id}>
+          <section className="bloque" key={bloque.id}>
             <div className="bloque-cabecera">
               <h2>{bloque.titulo}</h2>
               <span>
@@ -27,13 +28,15 @@ export function Temario({
               </span>
             </div>
             <ol className="lista">
-              {bloque.lecciones.map((l, k) => {
+              {bloque.lecciones.map((l) => {
                 const e = progreso.lecciones[l.id]
                 const estado = aMedias(l.id) ? 'A medias' : e?.completada ? 'Hecha' : e?.diagnostico === 'reforzar' ? 'A reforzar' : ''
                 return (
                   <li key={l.id}>
                     <button className="fila" onClick={() => onLeccion(l.id)}>
-                      <span className={'numero' + (e?.completada ? ' hecha' : '')}>{e?.completada ? '✓' : k + 1}</span>
+                      <span className={'simbolo' + (e?.completada ? ' hecha' : '')} aria-hidden>
+                        <TexLinea t={`$${l.simbolo}$`} />
+                      </span>
                       <span className="t">
                         <b>{l.titulo}</b>
                         <small>

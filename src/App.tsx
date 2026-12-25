@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Hoy, type EnCurso, type Tarea } from './componentes/Hoy'
+import { Herramientas, type IdHerramienta } from './componentes/Herramientas'
+import { CalculoRapido } from './componentes/herramientas/CalculoRapido'
+import { Formulario } from './componentes/herramientas/Formulario'
+import { Graficas } from './componentes/herramientas/Graficas'
+import { PrepararExamen } from './componentes/herramientas/PrepararExamen'
+import { Resolutor } from './componentes/herramientas/Resolutor'
 import { Temario } from './componentes/Temario'
 import { PantallaProgreso } from './componentes/PantallaProgreso'
 import { Navegacion, type Pestana } from './componentes/Navegacion'
@@ -15,6 +21,7 @@ import {
   migrarHabilidades,
   progresoVacio,
   registrarEjercicio,
+  registrarExamen,
   registrarPrueba,
   repasosDeHoy,
   sumarDia,
@@ -32,6 +39,7 @@ import {
   type Nivel,
   type Resultado,
 } from './practica'
+import { calificar, crearExamen, type ExamenEnCurso, type Nota } from './examen'
 import { borrar, borrarSesion, clavesSesion, escribir, leer, sePuedeGuardar } from './almacen'
 import { esCorrecta, estaRespondida, type Respuesta } from './respuesta'
 
@@ -46,9 +54,13 @@ type Vista =
   | { tipo: 'prueba' }
   | { tipo: IdSesion }
   | { tipo: 'resultados' }
+  | { tipo: 'herramienta'; id: IdHerramienta }
+  | { tipo: 'examen' }
+  | { tipo: 'nota' }
   | { tipo: 'resumen'; titulo: string; items: Item[]; resultados: Resultado[]; xp: number }
 
 const XP_PREGUNTA = 10
+const XP_EXAMEN = 15
 const guardadoOk = sePuedeGuardar()
 
 /** Con nivel y habilidad aunque la prueba sea de la versión anterior (el orden siempre fue 1, concepto, 2, 3) */
@@ -85,6 +97,9 @@ function vistaInicial(): Vista {
   if (!v) return { tipo: 'mapa' }
   if (v.tipo === 'leccion' && leccionPorId(v.id)) return v
   if (v.tipo === 'prueba' && leer(clavesSesion('prueba').items)) return v
+  if (v.tipo === 'examen' && leer(clavesSesion('examen').items)) return v
+  if (v.tipo === 'nota' && leer('ultimo-examen')) return v
+  if (v.tipo === 'herramienta') return v
   if ((SESIONES as string[]).includes(v.tipo) && leer(clavesSesion(v.tipo).estado)) return v
   // Los resúmenes de la versión anterior no traen nota
   if (v.tipo === 'resumen' && v.resultados.every((r) => r.nota)) return v
@@ -156,6 +171,34 @@ export default function App() {
     setVista({ tipo: 'resultados' })
   }
 
+  // Con un examen empezado, se vuelve a él
+  const abrirHerramienta = (id: IdHerramienta) =>
+    setVista(id === 'examen' && leer(clavesSesion('examen').fase) ? { tipo: 'examen' } : { tipo: 'herramienta', id })
+
+  function empezarExamen(temas: string[], n: number) {
+    const lecciones = temas.map(leccionPorId).filter((l) => l !== undefined)
+    if (!lecciones.length) return
+    const { items, minutos } = crearExamen(lecciones, n)
+    borrarSesion('examen')
+    const c = clavesSesion('examen')
+    escribir(c.items, items)
+    escribir(c.fase, { minutos, fin: Date.now() + minutos * 60_000 } satisfies ExamenEnCurso)
+    setVista({ tipo: 'examen' })
+  }
+
+  function terminarExamen(items: Item[], respuestas: (Respuesta | null)[]) {
+    const entregado: PruebaEntregada = { fecha: dia(), items, respuestas }
+    const preguntas = items.map((item, k) => ({ item, respuesta: respuestas[k], bien: esCorrecta(item.ejercicio, respuestas[k] ?? undefined) }))
+    const ok = preguntas.filter((x) => x.bien).length
+    const nota: Nota = { fecha: dia(), nota: calificar(ok, items.length), preguntas: items.length, lecciones: [...new Set(items.map((it) => it.leccionId))] }
+    escribir('ultimo-examen', entregado)
+    escribir('examenes', [...(leer<Nota[]>('examenes') ?? []), nota].slice(-30))
+    borrarSesion('examen')
+    const respondidas = items.filter((it, k) => estaRespondida(it.ejercicio, respuestas[k] ?? undefined)).length
+    setProgreso((p) => sumarDia(sumarXP(registrarExamen(p, preguntas), ok * XP_EXAMEN), { ejercicios: respondidas, aciertos: ok }))
+    setVista({ tipo: 'nota' })
+  }
+
   function empezarSesion(id: IdSesion, items: Item[]) {
     if (!items.length) return
     borrarSesion(id)
@@ -198,6 +241,17 @@ export default function App() {
         detalle: `${hechas} de ${itemsPrueba.length} preguntas respondidas`,
         avance: hechas / itemsPrueba.length,
         abrir: () => setVista({ tipo: 'prueba' }),
+      })
+    }
+    const examen = leer<ExamenEnCurso>(clavesSesion('examen').fase)
+    if (examen) {
+      const quedan = Math.ceil((examen.fin - Date.now()) / 60_000)
+      lista.push({
+        id: 'examen',
+        titulo: 'Simulacro de examen',
+        detalle: quedan > 0 ? `El reloj sigue corriendo: ${quedan === 1 ? 'queda 1 minuto' : `quedan ${quedan} minutos`}.` : 'Se ha acabado el tiempo. Entra para ver tu nota.',
+        avance: Math.min(1, 1 - quedan / examen.minutos),
+        abrir: () => setVista({ tipo: 'examen' }),
       })
     }
     for (const id of SESIONES) {
@@ -301,7 +355,7 @@ export default function App() {
       )
     case 'prueba': {
       const items = leer<Item[]>(clavesSesion('prueba').items)
-      if (items) return <Prueba items={items} onSalir={volver} onTiempo={apuntarTiempo} onFin={(r) => terminarPrueba(items, r)} />
+      if (items) return <Prueba id="prueba" items={items} onSalir={volver} onTiempo={apuntarTiempo} onFin={(r) => terminarPrueba(items, r)} />
       break
     }
     case 'repaso':
@@ -322,6 +376,32 @@ export default function App() {
         />
       )
     }
+    case 'examen': {
+      const items = leer<Item[]>(clavesSesion('examen').items)
+      const examen = leer<ExamenEnCurso>(clavesSesion('examen').fase)
+      if (items && examen)
+        return <Prueba id="examen" items={items} fin={examen.fin} onSalir={volver} onTiempo={apuntarTiempo} onFin={(r) => terminarExamen(items, r)} />
+      break
+    }
+    case 'nota': {
+      const examen = leer<PruebaEntregada>('ultimo-examen')
+      if (examen) return <ResultadoPrueba examen prueba={examen} onVolver={volver} onLeccion={abrirLeccion} onRepetir={() => abrirHerramienta('examen')} />
+      break
+    }
+    case 'herramienta':
+      switch (vista.id) {
+        case 'graficas':
+          return <Graficas onSalir={volver} />
+        case 'resolutor':
+          return <Resolutor onSalir={volver} />
+        case 'calculo':
+          return <CalculoRapido onSalir={volver} onTiempo={apuntarTiempo} />
+        case 'formulario':
+          return <Formulario onSalir={volver} onLeccion={abrirLeccion} />
+        case 'examen':
+          return <PrepararExamen progreso={progreso} onSalir={volver} onEmpezar={empezarExamen} onVerUltimo={() => setVista({ tipo: 'nota' })} />
+      }
+      break
     case 'resultados': {
       const prueba = leer<PruebaEntregada>('ultima-prueba')
       if (prueba) return <ResultadoPrueba prueba={prueba} onVolver={volver} onLeccion={abrirLeccion} onRepetir={empezarPrueba} />
@@ -344,6 +424,7 @@ export default function App() {
           enCurso={enCurso}
           tareas={planDeHoy(enCurso)}
           guardadoOk={guardadoOk}
+          onTemario={() => setPestana('temario')}
           onDescartar={(id) => {
             borrarSesion(id)
             refrescar((x) => x + 1)
@@ -353,6 +434,7 @@ export default function App() {
       {pestana === 'temario' && (
         <Temario progreso={progreso} aMedias={(id) => enCurso.some((s) => s.id === idLeccion(id))} onLeccion={abrirLeccion} />
       )}
+      {pestana === 'herramientas' && <Herramientas onAbrir={abrirHerramienta} />}
       {pestana === 'progreso' && (
         <PantallaProgreso
           progreso={progreso}

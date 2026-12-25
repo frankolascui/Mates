@@ -31,6 +31,7 @@ function terminos(coefs: number[], a: number) {
 
 export const polinomios: Leccion = {
   id: 'polinomios',
+  simbolo: 'P(x)',
   titulo: 'Polinomios, Ruffini y factorización',
   resumen: 'Valor numérico, teorema del resto, Ruffini e identidades notables.',
   habilidades: ['Valor numérico', 'Dividir con Ruffini', 'Factorizar'],

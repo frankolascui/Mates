@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { leccionPorId, todasLecciones } from '../contenido/ruta'
-import { diagnosticar, esCorrecta, estaRespondida, preguntaFinal, textoRespuesta, type Respuesta } from '../respuesta'
+import { diagnosticar, esConcepto, esCorrecta, estaRespondida, preguntaFinal, textoRespuesta, type Respuesta } from '../respuesta'
 import { cajaDe, type Progreso } from '../progreso'
 import { Dominio } from './Dominio'
 import { Procedimiento } from './Procedimiento'
 import type { Item, Resultado } from '../practica'
 import { Tex } from './Tex'
+import { calificar } from '../examen'
 
 export type PruebaEntregada = { fecha: string; items: Item[]; respuestas: (Respuesta | null)[] }
 
@@ -39,7 +40,7 @@ export function PreguntaCorregida({
   const bien = esCorrecta(e, respuesta)
   const contestada = estaRespondida(e, respuesta) && !respuesta?.nose
   const d = bien || !contestada ? null : diagnosticar(e, respuesta)
-  const concepto = !e.final
+  const concepto = esConcepto(e)
   return (
     <article className={'corregida ' + (bien ? 'bien' : 'mal')}>
       <div className="corregida-cabecera">
@@ -74,7 +75,7 @@ export function PreguntaCorregida({
           <Tex t={preguntaFinal(e).solucion} />
         </div>
       )}
-      {e.final && (
+      {!concepto && (
         <details>
           <summary>Ver cómo se hace, paso a paso</summary>
           <Procedimiento pasos={e.pasos} />
@@ -86,11 +87,14 @@ export function PreguntaCorregida({
 
 export function ResultadoPrueba({
   prueba,
+  examen = false,
   onVolver,
   onLeccion,
   onRepetir,
 }: {
   prueba: PruebaEntregada
+  /** Un simulacro se califica sobre 10 */
+  examen?: boolean
   onVolver: () => void
   onLeccion: (id: string) => void
   onRepetir: () => void
@@ -99,22 +103,35 @@ export function ResultadoPrueba({
   const temas = porTema(prueba)
   const ok = temas.reduce((n, t) => n + t.ok, 0)
   const total = prueba.items.length
-  const primero = temas.find((t) => t.ok < MINIMO_DOMINADO)
+  // En la prueba de nivel, el primer tema que falla; en un examen, el que más puntos ha quitado
+  const primero = examen
+    ? temas.filter((t) => t.ok < t.n).sort((a, b) => b.n - b.ok - (a.n - a.ok))[0]
+    : temas.find((t) => t.ok < MINIMO_DOMINADO)
+  const nota = calificar(ok, total)
 
   return (
     <div className="resumen">
       <div className="sesion-cabecera">
-        <button className="icono" aria-label="Volver al mapa" onClick={onVolver}>
+        <button className="icono" aria-label="Volver" onClick={onVolver}>
           ✕
         </button>
-        <span className="leccion-nombre">Prueba de nivel · {prueba.fecha.split('-').reverse().join('/')}</span>
+        <span className="leccion-nombre">{examen ? 'Simulacro de examen' : 'Prueba de nivel'} · {prueba.fecha.split('-').reverse().join('/')}</span>
       </div>
       <div className="nota-grande">
-        {ok}
-        <small>/{total}</small>
+        {examen ? String(nota).replace('.', ',') : ok}
+        <small>/{examen ? 10 : total}</small>
       </div>
+      {examen && (
+        <p className="sub">
+          {ok} de {total} bien
+        </p>
+      )}
       <p className="mensaje-final">
-        {primero
+        {examen
+          ? primero
+            ? `Lo que más puntos te ha quitado: «${primero.leccion.titulo}». Repásalo antes de repetir el examen.`
+            : 'Todo bien. Sube la dificultad: mete más temas en el siguiente.'
+          : primero
           ? `Empieza por «${primero.leccion.titulo}»: es el primer tema que te está frenando.`
           : 'Dominas las bases. Repasa los fallos sueltos y estarás listo para 1º.'}
       </p>
@@ -136,11 +153,11 @@ export function ResultadoPrueba({
       <div className="botones">
         {primero && (
           <button className="boton principal" onClick={() => onLeccion(primero.leccion.id)}>
-            Empezar por aquí
+            {examen ? 'Repasar ese tema' : 'Empezar por aquí'}
           </button>
         )}
         <button className="boton" onClick={onVolver}>
-          Ir al mapa
+          Volver
         </button>
       </div>
 
@@ -173,7 +190,7 @@ export function ResultadoPrueba({
       })}
       <div className="botones">
         <button className="boton fantasma" onClick={onRepetir}>
-          Repetir la prueba con preguntas nuevas
+          {examen ? 'Hacer otro examen' : 'Repetir la prueba con preguntas nuevas'}
         </button>
       </div>
     </div>

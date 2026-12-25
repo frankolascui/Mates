@@ -59,6 +59,7 @@ function conFormula(c: number[], r1: Q, r2: Q): Ejercicio {
 
 export const ecuaciones2: Leccion = {
   id: 'ecuaciones2',
+  simbolo: 'x^2',
   titulo: 'Ecuaciones de segundo grado',
   resumen: 'Fórmula, discriminante y ecuaciones incompletas.',
   habilidades: ['Incompletas', 'Completas sencillas', 'Completas con a distinto de 1'],
@@ -85,6 +86,7 @@ export const ecuaciones2: Leccion = {
     },
     {
       titulo: 'El discriminante',
+      figura: 'parabola',
       texto:
         '$\\Delta = b^2 - 4ac$ te dice cuántas soluciones hay **antes de resolver**:\n\n- $\\Delta > 0$: dos soluciones distintas.\n- $\\Delta = 0$: una solución (doble).\n- $\\Delta < 0$: ninguna solución real (no existe la raíz de un negativo).\n\nCuidado: $b^2$ siempre es positivo. $(-3)^2 = 9$, no $-9$.',
       comprueba: {

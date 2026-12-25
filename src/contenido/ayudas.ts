@@ -42,9 +42,9 @@ export const lin = (a: number, b: number) =>
 /** (x - a) bien escrito: x - 3, x + 2, x */
 export const xMenos = (a: number) => (a === 0 ? 'x' : a > 0 ? `x - ${a}` : `x + ${-a}`)
 
-/** Lo que se pide en la prueba de nivel: solo el resultado final. */
-export const fin = (campos: [string, number][], sinOrden = false): Ejercicio['final'] => ({
-  campos: campos.map(([etiqueta, valor]) => ({ etiqueta, valor })),
+/** Lo que se pide en la prueba de nivel: solo el resultado final. Con 'decimal', se enseña 0,25 en vez de 1/4. */
+export const fin = (campos: [string, number, 'decimal'?][], sinOrden = false): Ejercicio['final'] => ({
+  campos: campos.map(([etiqueta, valor, d]) => (d ? { etiqueta, valor, decimal: true } : { etiqueta, valor })),
   sinOrden,
 })
 

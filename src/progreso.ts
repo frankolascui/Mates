@@ -173,6 +173,21 @@ export function registrarPrueba(
   return { ...p, habilidades, errores: recortar([...(p.errores ?? []), ...nuevos]) }
 }
 
+/** Un simulacro de examen: cuenta como repaso de cada habilidad, y lo fallado va al cuaderno de errores. */
+export function registrarExamen(p: Progreso, preguntas: { item: Item; respuesta: Respuesta | null; bien: boolean }[]): Progreso {
+  const habilidades = { ...p.habilidades }
+  for (const { item, bien } of preguntas) {
+    if (!item.nivel) continue
+    const k = claveHabilidad(item.leccionId, item.nivel)
+    // Fallar algo que aún no has estudiado no lo pone a repasar: antes toca aprenderlo
+    if (bien || (habilidades[k]?.caja ?? -1) >= 0) habilidades[k] = actualizarHabilidad(habilidades[k], bien ? 'bien' : 'mal')
+  }
+  const nuevos = preguntas
+    .filter((x) => !x.bien)
+    .map(({ item, respuesta }): ErrorGuardado => ({ id: idNuevo(), fecha: dia(), item: { ...item, modo: 'solo' }, respuesta }))
+  return { ...p, habilidades, errores: recortar([...(p.errores ?? []), ...nuevos]) }
+}
+
 /** Pasa a habilidades el progreso guardado por lecciones en versiones anteriores. */
 export function migrarHabilidades(p: Progreso): Progreso {
   if (p.habilidades) return p

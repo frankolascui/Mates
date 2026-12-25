@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { leccionPorId, todasLecciones } from '../contenido/ruta'
+import { leccionPorId, ruta } from '../contenido/ruta'
+import type { Leccion } from '../tipos'
 import {
   CAJA_DOMINADA,
   META_MINUTOS,
@@ -71,8 +72,10 @@ export function PantallaProgreso({
 }) {
   const [copia, setCopia] = useState(false)
   const [verErrores, setVerErrores] = useState(false)
-  const total = todasLecciones.length * 3
-  const dominadas = todasLecciones.reduce((n, l) => n + [1, 2, 3].filter((k) => cajaDe(progreso, l.id, k) >= CAJA_DOMINADA).length, 0)
+  const bloques = ruta.filter((b) => b.lecciones.length)
+  const dominadas = (ls: Leccion[]) => ls.reduce((n, l) => n + [1, 2, 3].filter((k) => cajaDe(progreso, l.id, k) >= CAJA_DOMINADA).length, 0)
+  // Abierto el bloque en el que estás
+  const actual = bloques.find((b) => b.lecciones.some((l) => !progreso.lecciones[l.id]?.completada)) ?? bloques[0]
   const errores = [...erroresPendientes(progreso)].reverse()
   const conCausa = (progreso.errores ?? []).filter((e) => e.causa)
   const causas = (Object.keys(CAUSAS) as Causa[])
@@ -147,21 +150,28 @@ export function PantallaProgreso({
       <section className="bloque">
         <div className="bloque-cabecera">
           <h2>Habilidades</h2>
-          <span>
-            {dominadas} de {total} dominadas
-          </span>
         </div>
         <p className="sub">Se dominan acertándolas sin ayuda en días distintos. Toca una para practicarla.</p>
-        {todasLecciones.map((l) => (
-          <div className="grupo-habilidades" key={l.id}>
-            <h3>{l.titulo}</h3>
-            {l.habilidades.map((h, k) => (
-              <button key={h} className="fila-habilidad" onClick={() => onPracticar(l.id, (k + 1) as Nivel)}>
-                <span>{h}</span>
-                <Dominio caja={cajaDe(progreso, l.id, k + 1)} />
-              </button>
+        {bloques.map((b) => (
+          <details key={b.id} className="bloque-habilidades" open={b === actual}>
+            <summary>
+              <b>{b.titulo}</b>
+              <span>
+                {dominadas(b.lecciones)} de {b.lecciones.length * 3} dominadas
+              </span>
+            </summary>
+            {b.lecciones.map((l) => (
+              <div className="grupo-habilidades" key={l.id}>
+                <h3>{l.titulo}</h3>
+                {l.habilidades.map((h, k) => (
+                  <button key={h} className="fila-habilidad" onClick={() => onPracticar(l.id, (k + 1) as Nivel)}>
+                    <span>{h}</span>
+                    <Dominio caja={cajaDe(progreso, l.id, k + 1)} />
+                  </button>
+                ))}
+              </div>
             ))}
-          </div>
+          </details>
         ))}
       </section>
 

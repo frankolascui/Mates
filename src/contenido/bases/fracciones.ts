@@ -51,6 +51,7 @@ function pasosSuma(a: Q, b: Q, suma: boolean) {
 
 export const fracciones: Leccion = {
   id: 'fracciones',
+  simbolo: '\\frac{a}{b}',
   titulo: 'Fracciones y operaciones combinadas',
   resumen: 'Sumar, multiplicar y dividir fracciones respetando el orden de las operaciones.',
   habilidades: ['Sumar y restar', 'Combinadas con multiplicación', 'Paréntesis y división'],

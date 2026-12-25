@@ -6,9 +6,10 @@ import { avanceLeccion, siguienteDeLeccion, type Item, type Resultado } from '..
 import { useCronometro } from '../cronometro'
 import { Comprobacion } from './Comprobacion'
 import { Dominio } from './Dominio'
+import { Figura } from './Figuras'
 import { Dialogo } from './Panel'
 import { Procedimiento } from './Procedimiento'
-import { Tex } from './Tex'
+import { Tex, TexLinea } from './Tex'
 import { Sesion } from './Sesion'
 
 type Fase = 'inicio' | 'teoria' | 'ejemplo' | 'practica'
@@ -81,6 +82,8 @@ export function LeccionVista({
   useEffect(() => {
     if (fase !== 'teoria' && fase !== 'ejemplo') return
     const f = (e: KeyboardEvent) => {
+      // Dentro de una figura, las flechas mueven la figura
+      if ((e.target as HTMLElement).closest?.('.figura')) return
       if (e.key === 'ArrowRight') avanzar()
       if (e.key === 'ArrowLeft') retroceder()
     }
@@ -145,7 +148,9 @@ export function LeccionVista({
 
       {fase === 'inicio' && (
         <div className="tarjeta">
-          <div className="contador-pasos">Lección</div>
+          <span className="simbolo grande" aria-hidden>
+            <TexLinea t={`$${leccion.simbolo}$`} />
+          </span>
           <h2>{leccion.titulo}</h2>
           <p className="nota" style={{ fontSize: 16, color: 'var(--suave)' }}>{leccion.resumen}</p>
           <div className="titulo-procedimiento" style={{ marginTop: 24 }}>
@@ -197,6 +202,7 @@ export function LeccionVista({
           </div>
           <h2>{leccion.teoria[tarjeta].titulo}</h2>
           <Tex t={leccion.teoria[tarjeta].texto} />
+          {leccion.teoria[tarjeta].figura && <Figura id={leccion.teoria[tarjeta].figura} />}
           <Comprobacion
             datos={leccion.teoria[tarjeta].comprueba}
             elegida={comprobadas[tarjeta]}

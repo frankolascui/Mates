@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { leccionPorId, todasLecciones } from '../contenido/ruta'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { leccionPorId } from '../contenido/ruta'
+import { leccionesBase } from '../contenido/bases/index'
 import { elegir } from '../mates'
 import { estaRespondida, leerCampos, preguntaFinal, type Respuesta } from '../respuesta'
 import { clavesSesion, useGuardado } from '../almacen'
@@ -11,33 +12,59 @@ import { Tex } from './Tex'
 
 export type EstadoPrueba = { i: number; respuestas: (Respuesta | null)[]; revisando: boolean }
 
-/** 4 preguntas por tema: fácil, media, difícil y una de concepto. */
+/** 4 preguntas por tema de las bases: fácil, media, difícil y una de concepto. */
 export const crearPrueba = (): Item[] =>
-  todasLecciones.flatMap((l) => [
+  leccionesBase.flatMap((l) => [
     { leccionId: l.id, nivel: 1, ejercicio: l.generar(1) },
     { leccionId: l.id, ejercicio: elegir(l.conceptos) },
     { leccionId: l.id, nivel: 2, ejercicio: l.generar(2) },
     { leccionId: l.id, nivel: 3, ejercicio: l.generar(3) },
   ])
 
-export const PREGUNTAS_PRUEBA = todasLecciones.length * 4
+export const PREGUNTAS_PRUEBA = leccionesBase.length * 4
+
+/** Cuenta atrás: minutos y segundos que quedan. Avisa una vez cuando se acaba. */
+function Reloj({ fin, onAcabado }: { fin: number; onAcabado: () => void }) {
+  const [ahora, setAhora] = useState(Date.now)
+  const quedan = Math.max(0, Math.ceil((fin - ahora) / 1000))
+  const acabado = useRef(false)
+  useEffect(() => {
+    const id = setInterval(() => setAhora(Date.now()), 500)
+    return () => clearInterval(id)
+  }, [])
+  useEffect(() => {
+    if (quedan > 0 || acabado.current) return
+    acabado.current = true
+    onAcabado()
+  }, [quedan, onAcabado])
+  return (
+    <span className={'reloj' + (quedan <= 300 ? ' poco' : '')} role="timer" aria-label={`Quedan ${Math.ceil(quedan / 60)} minutos`}>
+      {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, '0')}
+    </span>
+  )
+}
 
 /**
- * Prueba de nivel: solo se pide el resultado, sin pistas ni correcciones por el camino.
+ * Prueba de nivel o examen: solo se pide el resultado, sin pistas ni correcciones por el camino.
  * Se puede ir hacia atrás y cambiar respuestas hasta que se entrega.
  */
 export function Prueba({
+  id,
   items,
+  fin,
   onSalir,
   onTiempo,
   onFin,
 }: {
+  id: 'prueba' | 'examen'
   items: Item[]
+  /** Hora a la que se acaba el tiempo, si lo hay */
+  fin?: number
   onSalir: () => void
   onTiempo: (ms: number) => void
   onFin: (r: (Respuesta | null)[]) => void
 }) {
-  const [{ i, respuestas, revisando }, setEstado] = useGuardado<EstadoPrueba>(clavesSesion('prueba').estado, () => ({
+  const [{ i, respuestas, revisando }, setEstado] = useGuardado<EstadoPrueba>(clavesSesion(id).estado, () => ({
     i: 0,
     respuestas: items.map(() => null),
     revisando: false,
@@ -82,19 +109,25 @@ export function Prueba({
   }
   useAtajos(siguiente, elegirOpcion)
 
+  // El ejercicio que llevas a medias también cuenta
+  const reloj = fin !== undefined && <Reloj fin={fin} onAcabado={() => onFin(respuestas)} />
+  const temas = [...new Set(items.map((it) => it.leccionId))]
+
   if (revisando) {
     const faltan = items.length - hechas
     return (
       <div className="sesion">
-        <Cabecera avance={hechas / items.length} onSalir={onSalir} />
+        <Cabecera avance={hechas / items.length} onSalir={onSalir}>
+          {reloj}
+        </Cabecera>
         <h2 className="titulo-grande">{faltan ? `Te ${faltan === 1 ? 'falta 1 pregunta' : `faltan ${faltan} preguntas`}` : 'Has llegado al final'}</h2>
         <p className="sub">Toca una pregunta para revisarla. Al entregar verás tus errores explicados.</p>
-        {todasLecciones.map((l) => (
-          <div className="indice" key={l.id}>
-            <span>{l.titulo}</span>
+        {temas.map((tema) => (
+          <div className="indice" key={tema}>
+            <span>{leccionPorId(tema)?.titulo}</span>
             <div>
               {items.map((it, k) => {
-                if (it.leccionId !== l.id) return null
+                if (it.leccionId !== tema) return null
                 const resp = respuestas[k]
                 const clase = resp?.nose ? 'nose' : estaRespondida(it.ejercicio, resp ?? undefined) ? 'hecha' : ''
                 return (
@@ -121,6 +154,7 @@ export function Prueba({
   return (
     <div className="sesion">
       <Cabecera avance={i / items.length} onSalir={onSalir}>
+        {reloj}
         <button className="boton pequeno" onClick={() => irA(i, { revisando: true })} aria-label="Ver todas las preguntas">
           {i + 1}/{items.length}
         </button>

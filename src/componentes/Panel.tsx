@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import type { Leccion } from '../tipos'
+import { Figura } from './Figuras'
 import { Tex } from './Tex'
 
 /** Cierra con la tecla Escape */
@@ -28,6 +29,7 @@ export function PanelTeoria({ leccion, onCerrar }: { leccion: Leccion; onCerrar:
           <section key={t.titulo}>
             <h3>{t.titulo}</h3>
             <Tex t={t.texto} />
+            {t.figura && <Figura id={t.figura} />}
           </section>
         ))}
         <section>

@@ -1,6 +1,7 @@
 // La hoja de ruta completa: de las bases de la ESO a 2º de Bachillerato.
 import type { Bloque } from '../tipos'
 import { leccionesBase } from './bases/index'
+import { leccionesBach1 } from './bach1/index'
 
 export const ruta: Bloque[] = [
   {
@@ -14,18 +15,8 @@ export const ruta: Bloque[] = [
     id: 'bach1',
     titulo: '1º de Bachillerato',
     cuando: 'Enero a marzo, a la par que clase',
-    lecciones: [],
-    futuros: [
-      { titulo: 'Números reales, logaritmos e intervalos', resumen: 'Valor absoluto, intervalos, propiedades de los logaritmos.' },
-      { titulo: 'Inecuaciones y ecuaciones exponenciales y logarítmicas', resumen: 'Bicuadradas, irracionales, exponenciales, logarítmicas, inecuaciones.' },
-      { titulo: 'Trigonometría', resumen: 'Razones, identidades, ecuaciones trigonométricas, teoremas del seno y del coseno.' },
-      { titulo: 'Números complejos', resumen: 'Forma binómica y polar, operaciones.' },
-      { titulo: 'Vectores y geometría analítica del plano', resumen: 'Rectas, distancias, ángulos, posiciones relativas.' },
-      { titulo: 'Funciones', resumen: 'Dominio, tipos de funciones, transformaciones, composición e inversa.' },
-      { titulo: 'Límites y continuidad', resumen: 'Indeterminaciones, asíntotas, continuidad.' },
-      { titulo: 'Derivadas', resumen: 'Reglas de derivación, recta tangente, crecimiento, máximos y mínimos.' },
-      { titulo: 'Estadística y probabilidad', resumen: 'Regresión, probabilidad condicionada, binomial y normal.' },
-    ],
+    lecciones: leccionesBach1,
+    futuros: [],
   },
   {
     id: 'bach2',
